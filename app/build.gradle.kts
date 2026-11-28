@@ -6,6 +6,14 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Robolectric's Android runtime comes through Gradle (and its CI cache) instead of a download at test time, which
+// Maven Central sometimes refuses to CI runners. One jar per SDK the tests run on (targetSdk 35 only).
+val robolectricRuntime: Configuration by configurations.creating
+val robolectricJars = tasks.register<Copy>("robolectricJars") {
+    from(robolectricRuntime)
+    into(layout.buildDirectory.dir("robolectric-jars"))
+}
+
 android {
     namespace = "com.alondra1.app"
     compileSdk = 35
@@ -108,6 +116,9 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.systemProperty("robolectric.logging.enabled", "false")
+            it.dependsOn(robolectricJars)
+            it.systemProperty("robolectric.offline", "true")
+            it.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-jars").get().asFile.absolutePath)
             it.maxHeapSize = "2g"
             it.forkEvery = 40
         }
@@ -157,6 +168,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    robolectricRuntime("org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.junit)
