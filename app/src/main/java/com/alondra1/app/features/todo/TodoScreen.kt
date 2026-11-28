@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Add
@@ -362,6 +363,9 @@ fun ListsScreen(viewModel: TodoViewModel, onOpen: (TodoSelection) -> Unit, onSea
     val scope = rememberCoroutineScope()
     var creating by remember { mutableStateOf(false) }
     var creatingGroup by remember { mutableStateOf(false) }
+    var planning by remember { mutableStateOf(false) }
+    val container = com.alondra1.app.ui.LocalContainer.current
+    val snackbar = com.alondra1.app.ui.LocalSnackbar.current
     var renamingGroup by remember { mutableStateOf<com.alondra1.app.data.local.ListGroupEntity?>(null) }
     val groupIds = state.groups.map { it.id }.toSet()
     val ungrouped = state.lists.filter { it.groupId == null || it.groupId !in groupIds }
@@ -373,6 +377,7 @@ fun ListsScreen(viewModel: TodoViewModel, onOpen: (TodoSelection) -> Unit, onSea
             menu = listOf(
                 com.alondra1.app.design.MenuAction("New list") { creating = true },
                 com.alondra1.app.design.MenuAction("New group") { creatingGroup = true },
+                com.alondra1.app.design.MenuAction("Plan for me") { planning = true },
             ),
         )
         LazyColumn(
@@ -423,12 +428,27 @@ fun ListsScreen(viewModel: TodoViewModel, onOpen: (TodoSelection) -> Unit, onSea
                     androidx.compose.material3.OutlinedButton(onClick = { creatingGroup = true }) { Text("New group") }
                 }
             }
+            item(key = "plan") {
+                androidx.compose.material3.TextButton(onClick = { planning = true }, modifier = Modifier.testTag("planForMe")) {
+                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Plan for me")
+                }
+            }
         }
     }
     if (creating) NameDialog(title = "New list", initial = "", confirm = "Create", onDismiss = { creating = false }) { name ->
         creating = false
         scope.launch { viewModel.createList(name)?.let { onOpen(TodoSelection.List(it.id)) } }
     }
+    if (planning) com.alondra1.app.features.planning.PlanForMeSheet(
+        container, onDismiss = { planning = false },
+        onSaved = { result ->
+            planning = false
+            onOpen(if (result.myDay) TodoSelection.View(SmartView.MY_DAY) else TodoSelection.List(result.saved.listId))
+            // The Lists view model outlives this screen while the saved list is open, so Undo stays available.
+            viewModel.launchUndo(snackbar, result.saved)
+        },
+        onUsage = { planning = false; onSettings() },
+    )
     if (creatingGroup) NameDialog(title = "New group", initial = "", confirm = "Create", onDismiss = { creatingGroup = false }) { viewModel.createGroup(it); creatingGroup = false }
     renamingGroup?.let { g -> NameDialog(title = "Rename group", initial = g.name, confirm = "Rename", onDismiss = { renamingGroup = null }) { viewModel.renameGroup(g.id, it); renamingGroup = null } }
 }

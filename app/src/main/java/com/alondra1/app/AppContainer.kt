@@ -48,6 +48,8 @@ class AppContainer(
     val calendar = CalendarRepository(db, time, reminders, changes)
     val tags = com.alondra1.app.data.repository.TagRepository(db, time, changes)
     val search = SearchRepository(db)
+    /** Plan for me; null without a cloud account. */
+    val planning = cloud?.let { com.alondra1.app.data.repository.PlanningRepository(it.api, it.session, it.account) }
     val backgrounds = com.alondra1.app.data.settings.BackgroundStore(backgroundsDir)
     val taskFiles = com.alondra1.app.data.repository.TaskFiles(db, taskFilesDir, time)
 

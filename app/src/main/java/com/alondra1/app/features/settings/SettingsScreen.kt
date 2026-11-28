@@ -108,6 +108,8 @@ fun SettingsScreen(onBack: () -> Unit, accountSection: @Composable () -> Unit, o
                     lists.map { l -> l.name to { scope.launch { container.settings.setDefaultList(if (l.isDefault) null else l.id) }; Unit } })
             }
 
+            if (container.cloud != null) Section("Usage & limits") { com.alondra1.app.features.planning.PlanUsageSection(container) }
+
             Section("Notifications") {
                 ListItem(
                     headlineContent = { Text("Reminders") },

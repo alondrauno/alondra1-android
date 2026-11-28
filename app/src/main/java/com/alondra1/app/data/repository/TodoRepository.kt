@@ -238,6 +238,55 @@ class TodoRepository(
         changes.recorded(EntityType.TASK, snapshot.id)
     }
 
+    /** What a saved plan created, for Undo. */
+    data class SavedPlan(val listId: String, val newList: Boolean, val taskIds: List<String>)
+
+    private val savedPlans = java.util.concurrent.ConcurrentHashMap<String, SavedPlan>()
+
+    /**
+     * Plan for me (FEATURES_EXTENSION Part A §4): the selected rows become ordinary incomplete tasks in one transaction,
+     * in a new list ([newListName]) or after the tasks of [listId]; My Day and due dates only when chosen. Estimates stay
+     * preview information and no reminders are created. Saving the same [saveId] again returns the first result.
+     */
+    suspend fun savePlan(
+        saveId: String, newListName: String?, listId: String?, rows: List<com.alondra1.app.domain.Planning.DraftTask>,
+        includeDates: Boolean, myDay: Boolean,
+    ): SavedPlan {
+        savedPlans[saveId]?.let { return it }
+        val chosen = rows.filter { it.include && it.title.isNotBlank() }
+        require(chosen.isNotEmpty()) { "Select at least one task." }
+        val now = time.now()
+        val saved = db.withTransaction {
+            val target = if (newListName != null) {
+                val name = newListName.trim().take(200).ifEmpty { throw IllegalArgumentException("Give the list a name.") }
+                TaskListEntity(id = Ids.newId(), name = name, position = lists.maxPosition() + 1, createdUtc = now, modifiedUtc = now).also { lists.insert(it) }
+            } else {
+                listId?.let { lists.get(it)?.takeIf { l -> l.deletedUtc == null } } ?: throw IllegalArgumentException("That list no longer exists. Choose another destination.")
+            }
+            var position = tasks.maxPosition(target.id) + 1
+            val ids = chosen.map { row ->
+                val steps = row.subtasks.filter(String::isNotBlank).map { TaskStep(Ids.newId(), it.trim().take(TaskRules.TITLE_MAX)) }
+                TaskEntity(
+                    id = Ids.newId(), listId = target.id, title = TaskRules.cleanTitle(row.title.trim().take(TaskRules.TITLE_MAX)) ?: throw InvalidTitleException(),
+                    notes = row.description.trim(), important = row.important, position = position++, createdUtc = now, modifiedUtc = now,
+                    dueDate = row.date?.takeIf { includeDates }, myDayDate = if (myDay) time.today() else null,
+                    stepsJson = TaskJson.stepsJson(steps, null),
+                ).also { tasks.insert(it) }.id
+            }
+            SavedPlan(target.id, newListName != null, ids)
+        }
+        if (saved.newList) changes.recorded(EntityType.TASK_LIST, saved.listId)
+        saved.taskIds.forEach { changes.recorded(EntityType.TASK, it) }
+        savedPlans[saveId] = saved
+        return saved
+    }
+
+    /** Undo of [savePlan]: removes the created tasks (and the new list). */
+    suspend fun undoPlan(saved: SavedPlan) {
+        if (saved.newList) deleteList(saved.listId, moveTasksToDefault = false)
+        else saved.taskIds.forEach { deleteTask(it) }
+    }
+
     suspend fun createList(rawName: String): TaskListEntity {
         val name = rawName.trim().take(200).ifEmpty { throw IllegalArgumentException("A list needs a name") }
         val list = TaskListEntity(

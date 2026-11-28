@@ -1,5 +1,6 @@
 package com.alondra1.app.ui
 
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -267,5 +268,22 @@ class AppFlowsTest {
         waitForText("1 task · Blue")
         rule.onNodeWithText("Show items").performClick()
         waitFor("tagged:Book the ferry")
+    }
+
+    /** FEATURES_EXTENSION Part A: Plan for me opens from Lists; without an account it explains and cannot generate. */
+    @Test fun planForMeOpensFromListsAndNeedsAnAccount() {
+        waitFor("tab:Lists"); rule.onNodeWithTag("tab:Lists").performClick()
+        waitFor("destinations")
+        rule.onNodeWithTag("destinations").performScrollToNode(hasTestTag("planForMe"))
+        rule.onNodeWithTag("planForMe").performClick()
+        waitFor("planTopic")
+        waitFor("example:Plan my weekend")
+        rule.onNodeWithTag("example:Plan my weekend").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        waitUntil { rule.onAllNodes(hasTestTag("planTopic") and hasText("Plan my weekend.")).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("planSignIn").assertExists()
+        rule.onNodeWithTag("createPlan").performScrollTo().assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Close").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        waitGone("planTopic")
+        rule.onNodeWithTag("tab:My Day").performClick() // the next test starts on the last tab
     }
 }

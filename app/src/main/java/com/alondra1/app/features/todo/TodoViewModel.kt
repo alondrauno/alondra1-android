@@ -1,5 +1,6 @@
 package com.alondra1.app.features.todo
 
+import com.alondra1.app.ui.showUndo
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.alondra1.app.AppContainer
@@ -165,6 +166,14 @@ class TodoViewModel(private val container: AppContainer, initial: TodoSelection)
         viewModelScope.launch {
             todo.deleteList(id, moveTasks)
             if (selection.value == TodoSelection.List(id)) select(TodoSelection.View(SmartView.MY_DAY))
+        }
+    }
+
+    /** "Plan saved · N tasks · Undo" after Plan for me, kept while the saved list is open. */
+    fun launchUndo(snackbar: androidx.compose.material3.SnackbarHostState, saved: com.alondra1.app.data.repository.TodoRepository.SavedPlan) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Main) {
+            val n = saved.taskIds.size
+            snackbar.showUndo("Plan saved · $n ${if (n == 1) "task" else "tasks"}") { todo.undoPlan(saved) }
         }
     }
 }
