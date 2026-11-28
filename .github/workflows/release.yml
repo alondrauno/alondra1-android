@@ -63,6 +63,20 @@ jobs:
       # Public download (owner decision 2026-11-26): the rolling "dev-latest" prerelease of this public repository, so
       # https://github.com/<owner>/alondra1-android/releases/download/dev-latest/Alondra1-dev.apk always serves the
       # newest signed Dev APK. Only signed builds are published. Tags v* (prod) are separate and untouched.
+      # DEV-03: the new APK must install over the published one (same Dev key) and keep the app's data.
+      - name: Enable KVM
+        if: steps.key.outputs.signed == 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Update over the published Dev APK
+        if: steps.key.outputs.signed == 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          script: bash scripts/update-check.sh out/Alondra1-dev.apk
       - name: Publish to dev-latest
         if: steps.key.outputs.signed == 'true'
         env:
