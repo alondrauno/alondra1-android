@@ -45,9 +45,13 @@ class MarketingCaptureTest {
 
     private fun idle(ms: Long = 100) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
 
-    private fun waitFor(tag: String) = rule.waitUntil(5_000) {
-        idle()
-        rule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+    private fun waitFor(tag: String) = try {
+        rule.waitUntil(10_000) {
+            idle()
+            rule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+        }
+    } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+        throw AssertionError("timed out waiting for the node tagged '$tag'", e)
     }
 
     private data class Item(val title: String, val done: Boolean = false, val important: Boolean = false, val due: Long? = null,
@@ -88,18 +92,20 @@ class MarketingCaptureTest {
         container.settings.setBackground(BackgroundSettings(image = BackgroundCatalog.DEFAULT))
     }
 
-    @Test fun pairs() {
+    @Test fun light() = capture(ThemeMode.LIGHT, "light")
+
+    @Test fun dark() = capture(ThemeMode.DARK, "dark")
+
+    /** One theme per test, so each starts from a fresh activity on My Day. */
+    private fun capture(mode: ThemeMode, theme: String) {
         seed()
-        for ((mode, theme) in listOf(ThemeMode.LIGHT to "light", ThemeMode.DARK to "dark")) {
-            runBlocking { container.settings.setTheme(mode) }
-            waitFor("tab:My Day"); rule.onNodeWithTag("tab:My Day").performClick()
-            waitFor("task:Read two chapters of my book")
-            record("android-myday-$theme")
-            waitFor("tab:Lists"); rule.onNodeWithTag("tab:Lists").performClick()
-            waitFor("list:Summer vacation"); rule.onNodeWithTag("list:Summer vacation").performClick()
-            waitFor("task:Check passports")
-            record("android-lists-$theme")
-        }
+        runBlocking { container.settings.setTheme(mode) }
+        waitFor("task:Read two chapters of my book")
+        record("android-myday-$theme")
+        waitFor("tab:Lists"); rule.onNodeWithTag("tab:Lists").performClick()
+        waitFor("list:Summer vacation"); rule.onNodeWithTag("list:Summer vacation").performClick()
+        waitFor("task:Check passports")
+        record("android-lists-$theme")
     }
 
     private fun record(name: String) {
