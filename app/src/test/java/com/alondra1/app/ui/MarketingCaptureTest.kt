@@ -11,6 +11,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alondra1.app.Alondra1App
 import com.alondra1.app.MainActivity
 import com.alondra1.app.TestApp
+import com.alondra1.app.data.settings.BackgroundCatalog
+import com.alondra1.app.data.settings.BackgroundSettings
+import com.alondra1.app.data.settings.ThemeMode
+import com.alondra1.app.domain.Frequency
+import com.alondra1.app.domain.RecurrenceRule
 import com.alondra1.app.domain.SmartView
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -24,9 +29,11 @@ import java.io.File
 import java.time.Duration
 
 /**
- * Landing V4 §4.2: the Android picture for the landing and Downloads pages, rendered from the real app UI (not
- * edited) on a 390×844 dp phone at 3× density, with the same fictional data as the landing page's travel example.
- * Written to `app/build/outputs/marketing/`; alondra1-www records the build and date in config/screenshots.json.
+ * Marketing captures for the public website (AL1-SPEC-0014 §9), rendered from the real app UI (not edited) on a
+ * 390×844 dp phone at 3× density: My Day and the Summer vacation list, each in the light and the dark theme, with the
+ * approved mountain background turned on in Settings → Background (the app's own setting; Android starts without a
+ * picture). The data is the shared synthetic dataset of alondra1-www config/screenshot-dataset.json, version 1.
+ * Written to `app/build/outputs/marketing/` (uploaded by CI); alondra1-www records them in config/screenshots.json.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(application = TestApp::class, qualifiers = "w390dp-h844dp-xxhdpi")
@@ -36,39 +43,67 @@ class MarketingCaptureTest {
 
     private val container get() = (rule.activity.application as Alondra1App).container
 
+    private fun idle(ms: Long = 100) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+
     private fun waitFor(tag: String) = rule.waitUntil(5_000) {
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+        idle()
         rule.onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
     }
 
+    private data class Item(val title: String, val done: Boolean = false, val important: Boolean = false, val due: Long? = null,
+                            val steps: List<String> = emptyList(), val weekly: Boolean = false)
+
+    private val lists = listOf(
+        "Weekly groceries" to listOf(Item("Fresh vegetables", done = true), Item("Milk"), Item("Coffee beans"), Item("Bread")),
+        "Summer vacation" to listOf(Item("Book flights", done = true), Item("Reserve accommodation", done = true),
+            Item("Check passports", important = true, due = 3), Item("Make a packing list", steps = listOf("Clothes", "Chargers", "Sunscreen")),
+            Item("Plan airport transfer")),
+        "Exam preparation" to listOf(Item("Review lecture notes", done = true), Item("Read chapter 4"), Item("Take a practice test", due = 2),
+            Item("Make flashcards")),
+        "Household chores" to listOf(Item("Vacuum the living room"), Item("Water the plants", weekly = true), Item("Take out the recycling")),
+        "Weekend party" to listOf(Item("Send invitations", done = true), Item("Order the cake"), Item("Buy decorations"), Item("Make a playlist")),
+    )
+
     private fun seed() = runBlocking {
         val today = container.time.today()
-        val trip = container.todo.createList("Summer vacation")
-        val ids = listOf("Book flights", "Reserve accommodation", "Check passports", "Make a packing list", "Plan airport transfer")
-            .mapIndexed { i, title ->
-                container.todo.addTask(title, listId = trip.id, dueDate = if (i == 2) today.plusDays(3) else null, important = i == 2).id
-            }
-        ids.take(2).forEach { container.todo.setCompleted(it, true) }
-        container.todo.addTask("Take a morning walk", view = SmartView.MY_DAY)
-        container.todo.addTask("Pick up groceries", view = SmartView.MY_DAY, dueDate = today)
+        val ids = mutableMapOf<String, String>()
+        suspend fun add(item: Item, listId: String?, view: SmartView?) {
+            val task = container.todo.addTask(item.title, listId = listId, view = view, dueDate = item.due?.let { today.plusDays(it) },
+                important = item.important)
+            item.steps.forEach { container.todo.addStep(task.id, it) }
+            if (item.weekly) container.todo.setRecurrence(task.id, RecurrenceRule(Frequency.Weekly))
+            if (item.done) container.todo.setCompleted(task.id, true)
+        }
+        for ((name, items) in lists) {
+            val list = container.todo.createList(name)
+            ids[name] = list.id
+            items.forEach { add(it, list.id, null) }
+        }
+        val groceries = container.todo.addTask("Buy groceries for the week", listId = ids["Weekly groceries"], dueDate = today)
+        container.todo.setMyDay(groceries.id, true)
+        add(Item("Read two chapters of my book"), null, SmartView.MY_DAY)
+        add(Item("Go for a 30-minute run", done = true), null, SmartView.MY_DAY)
+        add(Item("Call Anna about Saturday", important = true), null, SmartView.MY_DAY)
+        add(Item("Plan the weekend"), null, SmartView.MY_DAY)
+        container.settings.setBackground(BackgroundSettings(image = BackgroundCatalog.DEFAULT))
     }
 
-    @Test fun travelList() {
+    @Test fun pairs() {
         seed()
-        waitFor("tab:Lists"); rule.onNodeWithTag("tab:Lists").performClick()
-        waitFor("list:Summer vacation"); rule.onNodeWithTag("list:Summer vacation").performClick()
-        waitFor("task:Check passports")
-        record("android-travel")
-    }
-
-    @Test fun myDay() {
-        seed()
-        waitFor("task:Take a morning walk")
-        record("android-myday")
+        for ((mode, theme) in listOf(ThemeMode.LIGHT to "light", ThemeMode.DARK to "dark")) {
+            runBlocking { container.settings.setTheme(mode) }
+            waitFor("tab:My Day"); rule.onNodeWithTag("tab:My Day").performClick()
+            waitFor("task:Read two chapters of my book")
+            record("android-myday-$theme")
+            waitFor("tab:Lists"); rule.onNodeWithTag("tab:Lists").performClick()
+            waitFor("list:Summer vacation"); rule.onNodeWithTag("list:Summer vacation").performClick()
+            waitFor("task:Check passports")
+            record("android-lists-$theme")
+        }
     }
 
     private fun record(name: String) {
-        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600))
+        idle(600)
         rule.waitForIdle()
         val dir = File("build/outputs/marketing").apply { mkdirs() }
         val view = rule.activity.window.decorView

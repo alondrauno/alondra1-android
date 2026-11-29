@@ -15,46 +15,54 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.alondra1.app.data.settings.ThemeMode
 
-/** Brand tokens (logo + Windows UI-DESIGN.md). Text pairs meet WCAG AA in both themes. */
+/**
+ * Brand tokens: the Alondra1 design system 1.0.0 (alondra1-strategy design-system/tokens/colors.json; decision D-015,
+ * the Windows light and dark palette). Text pairs meet WCAG AA in both themes.
+ */
 object Brand {
-    val Indigo = Color(0xFF27243E)
-    val Periwinkle = Color(0xFF55518F)
-    val PeriwinkleDark = Color(0xFF444079)
-    val Lavender = Color(0xFFDCD9F2)
-    val PalePeriwinkle = Color(0xFFA7A8CE)
-    val Peach = Color(0xFFF7D7CB)
-    val Canvas = Color(0xFFFBF9FE)
+    // Light
+    val Page = Color(0xFFF6F4FA) // page
+    val Surface = Color(0xFFFFFFFF) // surface
+    val Subtle = Color(0xFFFAF9FD) // surface-subtle
+    val Hover = Color(0xFFF0EEF8) // hover
+    val SelectedLight = Color(0xFFE7E5F6) // selected
+    val Text = Color(0xFF2A2940) // text
+    val Muted = Color(0xFF5F5E7A) // text-muted
+    val LineLight = Color(0xFFE2DFEE) // border
+    val Link = Color(0xFF55569E) // link
+    val Primary = Color(0xFF6C6DB0) // brand (white text 4.7:1)
+    val DangerLight = Color(0xFFC42B1C) // danger
+    val StarLight = Color(0xFFB26A00) // warning: the important star (icon, 3:1)
 
-    // Dark app UI: the website direction (Android UI spec §3.1). Text on every surface below is at least 4.5:1
-    // (muted text #A5A2BB on the raised surface #262436 is 6.0:1); the accent is a selection cue next to a shape or
-    // weight change, never the only one.
-    val Chrome = Color(0xFF17151F) // bg.app
-    val Panel = Color(0xFF201E2B) // bg.surface: task cards, panels
-    val Row = Color(0xFF262436) // bg.surfaceRaised: composer, raised blocks
-    val Line = Color(0xFF302E40) // border.subtle
-    val TextDark = Color(0xFFE8E6F0) // text.primary
-    val MutedDark = Color(0xFFA5A2BB) // text.secondary
-    val Accent = Color(0xFFB9B6F2) // accent.primary
-    val AccentStrong = Color(0xFF7589FF) // accent.strong: small progress accents
-    val Selected = Color(0xFF302F54)
-    val Star = Color(0xFFFFD34F) // status.important
-    val Danger = Color(0xFFE5484D)
-    val Overdue = Color(0xFFFF8A80)
-    val OverdueLight = Color(0xFFB42318)
+    // Dark
+    val Chrome = Color(0xFF16151F) // page
+    val Panel = Color(0xFF1E1D2A) // surface: task cards, panels
+    val Row = Color(0xFF252434) // surface-subtle: composer, raised blocks
+    val HoverDark = Color(0xFF2A293B) // hover
+    val Line = Color(0xFF33324A) // border
+    val TextDark = Color(0xFFECEBF5) // text
+    val MutedDark = Color(0xFFA4A3BE) // text-muted
+    val Accent = Color(0xFFBEBFF2) // link: accent text and selection
+    val Selected = Color(0xFF302F54) // selected
+    val Warm = Color(0xFFF4CDB9) // warm
+    val Star = Color(0xFFF2C14E) // warning: the important star
+    val Overdue = Color(0xFFFF7A7A) // danger
+    val OverdueLight = Color(0xFFC42B1C) // danger (light)
+    val AccentStrong = Color(0xFF7589FF) // small progress accents (not a brand color)
     val EventColor = Color(0xFF6E8BFF)
     val TaskColor = Color(0xFF5FD08A)
 }
 
 private val DarkColors = darkColorScheme(
     primary = Brand.Accent,
-    onPrimary = Brand.Indigo,
+    onPrimary = Brand.Text,
     primaryContainer = Brand.Selected,
     onPrimaryContainer = Brand.TextDark,
-    secondary = Brand.PalePeriwinkle,
-    onSecondary = Brand.Indigo,
+    secondary = Brand.Accent,
+    onSecondary = Brand.Text,
     secondaryContainer = Brand.Selected,
     onSecondaryContainer = Brand.TextDark,
-    tertiary = Brand.Peach,
+    tertiary = Brand.Warm,
     background = Brand.Chrome,
     onBackground = Brand.TextDark,
     surface = Brand.Chrome,
@@ -65,35 +73,35 @@ private val DarkColors = darkColorScheme(
     surfaceContainerLow = Brand.Panel,
     surfaceContainer = Brand.Panel,
     surfaceContainerHigh = Brand.Row,
-    surfaceContainerHighest = Brand.Line,
+    surfaceContainerHighest = Brand.HoverDark,
     outline = Brand.Line,
     outlineVariant = Brand.Line,
     error = Brand.Overdue,
 )
 
 private val LightColors = lightColorScheme(
-    primary = Brand.Periwinkle,
+    primary = Brand.Primary,
     onPrimary = Color.White,
-    primaryContainer = Brand.Lavender,
-    onPrimaryContainer = Brand.Indigo,
-    secondary = Brand.Periwinkle,
-    secondaryContainer = Color(0xFFEEECF9),
-    onSecondaryContainer = Brand.Indigo,
-    tertiary = Color(0xFF7A4A38),
-    background = Brand.Canvas,
-    onBackground = Brand.Indigo,
-    surface = Brand.Canvas,
-    onSurface = Brand.Indigo,
-    surfaceVariant = Color(0xFFF0EEF8),
-    onSurfaceVariant = Color(0xFF5B5870),
-    surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color.White,
-    surfaceContainer = Color(0xFFF6F4FA),
-    surfaceContainerHigh = Color(0xFFF0EEF8),
-    surfaceContainerHighest = Color(0xFFE7E5F6),
-    outline = Color(0xFFE3DEF0),
-    outlineVariant = Color(0xFFE3DEF0),
-    error = Brand.OverdueLight,
+    primaryContainer = Brand.SelectedLight,
+    onPrimaryContainer = Brand.Text,
+    secondary = Brand.Link,
+    secondaryContainer = Brand.Hover,
+    onSecondaryContainer = Brand.Text,
+    tertiary = Brand.Link,
+    background = Brand.Page,
+    onBackground = Brand.Text,
+    surface = Brand.Page,
+    onSurface = Brand.Text,
+    surfaceVariant = Brand.Hover,
+    onSurfaceVariant = Brand.Muted,
+    surfaceContainerLowest = Brand.Surface,
+    surfaceContainerLow = Brand.Surface,
+    surfaceContainer = Brand.Subtle,
+    surfaceContainerHigh = Brand.Hover,
+    surfaceContainerHighest = Brand.SelectedLight,
+    outline = Brand.LineLight,
+    outlineVariant = Brand.LineLight,
+    error = Brand.DangerLight,
 )
 
 @Immutable
@@ -139,7 +147,7 @@ fun Alondra1Theme(mode: ThemeMode = ThemeMode.DARK, content: @Composable () -> U
         ThemeMode.DARK -> true
     }
     val extra = if (dark) Extra(Brand.Star, Brand.Overdue, Brand.EventColor, Brand.TaskColor, true)
-    else Extra(Color(0xFFB07D00), Brand.OverdueLight, Color(0xFF3657D6), Color(0xFF16803C), false, progress = Color(0xFF3F55D6))
+    else Extra(Brand.StarLight, Brand.OverdueLight, Color(0xFF3657D6), Color(0xFF16803C), false, progress = Color(0xFF3F55D6))
     // Status and navigation bar icons follow the app theme, not the system one (spec §3.3: readable over the app).
     val view = androidx.compose.ui.platform.LocalView.current
     if (!view.isInEditMode) {
