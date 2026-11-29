@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import com.alondra1.app.R
@@ -68,7 +69,8 @@ fun WorkspaceBackground(settings: BackgroundSettings, modifier: Modifier = Modif
     }
 
     val image = picture ?: return
-    Box(modifier.fillMaxSize().clearAndSetSemantics { }) {
+    // Decorative: hidden from accessibility; the test tag lets screenshot tests wait until the picture is drawn.
+    Box(modifier.fillMaxSize().clearAndSetSemantics { testTag = "workspace-background" }) {
         Image(
             bitmap = image,
             contentDescription = null,

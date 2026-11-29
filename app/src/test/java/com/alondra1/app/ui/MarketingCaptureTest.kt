@@ -71,7 +71,11 @@ class MarketingCaptureTest {
     private fun seed() = runBlocking {
         val today = container.time.today()
         val ids = mutableMapOf<String, String>()
+        // One second per task keeps the creation order (and so the sort order) the same in every run and theme.
+        val clock = container.time as com.alondra1.app.core.FixedTimeSource
+        fun tick() { clock.clock = java.time.Clock.offset(clock.clock, java.time.Duration.ofSeconds(1)) }
         suspend fun add(item: Item, listId: String?, view: SmartView?) {
+            tick()
             val task = container.todo.addTask(item.title, listId = listId, view = view, dueDate = item.due?.let { today.plusDays(it) },
                 important = item.important)
             item.steps.forEach { container.todo.addStep(task.id, it) }
@@ -83,6 +87,7 @@ class MarketingCaptureTest {
             ids[name] = list.id
             items.forEach { add(it, list.id, null) }
         }
+        tick()
         val groceries = container.todo.addTask("Buy groceries for the week", listId = ids["Weekly groceries"], dueDate = today)
         container.todo.setMyDay(groceries.id, true)
         add(Item("Read two chapters of my book"), null, SmartView.MY_DAY)
@@ -101,10 +106,12 @@ class MarketingCaptureTest {
         seed()
         runBlocking { container.settings.setTheme(mode) }
         waitFor("task:Read two chapters of my book")
+        waitFor("workspace-background") // the mountain picture is decoded off the main thread
         record("android-myday-$theme")
         waitFor("tab:Lists"); rule.onNodeWithTag("tab:Lists").performClick()
         waitFor("list:Summer vacation"); rule.onNodeWithTag("list:Summer vacation").performClick()
         waitFor("task:Check passports")
+        waitFor("workspace-background")
         record("android-lists-$theme")
     }
 
