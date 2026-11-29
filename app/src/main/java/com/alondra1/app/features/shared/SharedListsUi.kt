@@ -1,0 +1,339 @@
+package com.alondra1.app.features.shared
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import com.alondra1.app.auth.ApiException
+import com.alondra1.app.data.repository.SharedListsRepository
+import com.alondra1.app.domain.SharedLists
+import kotlinx.coroutines.launch
+
+// Shared lists on Android (shared lists spec V2.1 §3.7, first version): a section in Lists (no new tab), a sheet per
+// list, New shared list and Join with a code. Online only; the server decides every permission.
+
+private fun messageOf(e: Throwable): String = when {
+    e is ApiException && e.isNetwork -> "Shared lists need a connection. Try again when you're online."
+    e is ApiException -> e.message ?: "Something went wrong. Try again."
+    e is java.io.IOException -> "Shared lists need a connection. Try again when you're online."
+    else -> "Something went wrong. Try again."
+}
+
+/** The "Shared lists" part of the Lists screen. */
+@Composable
+fun SharedListsSection(repo: SharedListsRepository?, signedIn: Boolean, onSignIn: () -> Unit) {
+    var lists by remember { mutableStateOf<List<SharedLists.SharedList>>(emptyList()) }
+    var open by remember { mutableStateOf<SharedLists.SharedList?>(null) }
+    var creating by remember { mutableStateOf(false) }
+    var joining by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(signedIn, reload) {
+        if (repo == null || !signedIn) { lists = emptyList(); return@LaunchedEffect }
+        try { lists = repo.lists(); error = null } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { error = messageOf(e) }
+    }
+    Column(Modifier.fillMaxWidth().testTag("sharedLists")) {
+        com.alondra1.app.design.SectionLabel("Shared lists", modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
+        if (repo == null || !signedIn) {
+            Text("Share lists with family and friends. It's free with an Alondra1 account.", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+            TextButton(onClick = onSignIn, modifier = Modifier.testTag("sharedSignIn")) { Text("Sign in") }
+            return@Column
+        }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 4.dp)) }
+        lists.forEach { l ->
+            com.alondra1.app.design.ListRow(Icons.Outlined.Group, l.name, if (l.memberCount > 1) l.memberCount else 0, onClick = { open = l },
+                modifier = Modifier.testTag("shared:${l.name}"))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+            OutlinedButton(onClick = { creating = true }, modifier = Modifier.testTag("newSharedList")) {
+                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("New shared list")
+            }
+            TextButton(onClick = { joining = true }, modifier = Modifier.testTag("joinSharedList")) { Text("Join with a code") }
+        }
+    }
+    if (repo == null) return
+    if (creating) NewSharedListDialog(repo, onDismiss = { creating = false }) { made -> creating = false; reload++; open = made }
+    if (joining) JoinSharedListDialog(repo, onDismiss = { joining = false }) { joined -> joining = false; reload++; open = joined }
+    open?.let { l -> SharedListSheet(repo, l, onDismiss = { open = null; reload++ }) }
+}
+
+@Composable
+private fun NewSharedListDialog(repo: SharedListsRepository, onDismiss: () -> Unit, onCreated: (SharedLists.SharedList) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf("") }
+    var mode by remember { mutableStateOf(SharedLists.Mode.COLLABORATIVE) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("New shared list") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("A new, empty list that you can share. Your other lists stay private; nothing else is uploaded.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(value = name, onValueChange = { name = it.take(100) }, singleLine = true, label = { Text("Name") },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("sharedName"))
+                Text("How do people work on it?", style = MaterialTheme.typography.labelLarge)
+                SharedLists.Mode.entries.forEach { m ->
+                    Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .selectable(selected = mode == m, onClick = { mode = m }, role = Role.RadioButton).padding(vertical = 4.dp).testTag("mode:${m.label}")) {
+                        RadioButton(selected = mode == m, onClick = null)
+                        Column(Modifier.padding(start = 8.dp)) {
+                            Text(m.label, style = MaterialTheme.typography.bodyLarge)
+                            Text(m.help, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                Text("This can't be changed later.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank() && !busy, onClick = {
+                busy = true
+                scope.launch {
+                    try { onCreated(repo.create(name, mode)) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { error = messageOf(e) }
+                    busy = false
+                }
+            }, modifier = Modifier.testTag("createShared")) { Text("Create") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun JoinSharedListDialog(repo: SharedListsRepository, onDismiss: () -> Unit, onJoined: (SharedLists.SharedList) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var code by remember { mutableStateOf("") }
+    var preview by remember { mutableStateOf<SharedLists.Preview?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    fun attempt(block: suspend () -> Unit) = scope.launch {
+        try { error = null; block() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { error = messageOf(e) }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Join a shared list") },
+        text = {
+            Column {
+                Text("Paste the code or the link from the invitation email. Sign in with the address it was sent to.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(value = code, onValueChange = { code = it; preview = null }, singleLine = true, label = { Text("Invitation code or link") },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("joinCode"))
+                preview?.let { p ->
+                    Text("${p.listName} · ${p.mode.label}", style = MaterialTheme.typography.titleSmall)
+                    Text(p.mode.help, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${p.invitedBy} invited you as ${p.role.label.lowercase()}. They will see your email address; you'll see this list and nothing else of theirs.",
+                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp)) }
+            }
+        },
+        confirmButton = {
+            if (preview == null) TextButton(enabled = code.isNotBlank(), onClick = { attempt { preview = repo.preview(SharedLists.tokenFrom(code)) } },
+                modifier = Modifier.testTag("showInvite")) { Text("Show the invitation") }
+            else TextButton(onClick = { attempt { onJoined(repo.accept(SharedLists.tokenFrom(code))) } }, modifier = Modifier.testTag("joinList")) { Text("Join the list") }
+        },
+        dismissButton = {
+            if (preview == null) TextButton(onClick = onDismiss) { Text("Cancel") }
+            else TextButton(onClick = { attempt { repo.decline(SharedLists.tokenFrom(code)); onDismiss() } }) { Text("Decline") }
+        },
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SharedListSheet(repo: SharedListsRepository, initial: SharedLists.SharedList, onDismiss: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var detail by remember { mutableStateOf<SharedLists.Detail?>(null) }
+    var tasks by remember { mutableStateOf<List<SharedLists.Task>>(emptyList()) }
+    var progress by remember { mutableStateOf<SharedLists.Progress?>(null) }
+    var invites by remember { mutableStateOf<List<SharedLists.Invite>>(emptyList()) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    var reload by remember { mutableIntStateOf(0) }
+    var title by remember { mutableStateOf("") }
+    var assignee by remember { mutableStateOf<SharedLists.Member?>(null) }
+    var email by remember { mutableStateOf("") }
+    var role by remember { mutableStateOf(SharedLists.Role.PARTICIPANT) }
+    var confirm by remember { mutableStateOf<Pair<String, suspend () -> Unit>?>(null) }
+
+    LaunchedEffect(reload) {
+        try {
+            val d = repo.detail(initial.id)
+            detail = d
+            tasks = repo.tasks(initial.id)
+            progress = repo.progress(initial.id)
+            invites = if (d.list.role == SharedLists.Role.OWNER) repo.invites(initial.id) else emptyList()
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+            if (e is ApiException && e.status == 404) { onDismiss(); return@LaunchedEffect }
+            error = messageOf(e)
+        }
+    }
+    fun act(done: String? = null, block: suspend () -> Unit) = scope.launch {
+        error = null; notice = null
+        try { block(); notice = done } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { error = messageOf(e) }
+        reload++
+    }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
+        val d = detail
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp).testTag("sharedSheet")) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(d?.list?.name ?: initial.name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = "Close") }
+            }
+            if (d == null) {
+                Text(error ?: "Loading…", color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                return@Column
+            }
+            val list = d.list
+            val me = d.members.firstOrNull { it.isMe }
+            val others = list.memberCount - 1
+            Text("${list.mode.label} · you are ${list.role.label.lowercase()} · " +
+                (if (others <= 0) "shared with nobody yet" else "shared with $others ${if (others == 1) "person" else "people"}") + ". ${list.mode.help}",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            progress?.takeIf { it.total > 0 }?.let { p ->
+                LinearProgressIndicator(progress = { p.completed.toFloat() / p.total }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                Text("${p.completed} of ${p.total} done", style = MaterialTheme.typography.bodySmall)
+            }
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp)) }
+            notice?.let { Text(it, modifier = Modifier.padding(top = 4.dp)) }
+
+            if (SharedLists.canEdit(list.role)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                    OutlinedTextField(value = title, onValueChange = { title = it.take(500) }, singleLine = true, label = { Text("Add a task") },
+                        modifier = Modifier.weight(1f).testTag("sharedTaskTitle"))
+                    Spacer(Modifier.width(8.dp))
+                    Button(enabled = title.isNotBlank(), onClick = { val t = title; title = ""; act { repo.addTask(list, t, assignee?.userId) } },
+                        modifier = Modifier.testTag("sharedAdd")) { Text("Add") }
+                }
+                if (list.mode == SharedLists.Mode.ASSIGNED) {
+                    var menu by remember { mutableStateOf(false) }
+                    TextButton(onClick = { menu = true }) { Text("Assign to: ${assignee?.label ?: "nobody"}") }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text("Not assigned") }, onClick = { assignee = null; menu = false })
+                        d.members.filter { it.role != SharedLists.Role.VIEWER }.forEach { m ->
+                            DropdownMenuItem(text = { Text(m.label) }, onClick = { assignee = m; menu = false })
+                        }
+                    }
+                }
+            }
+
+            if (tasks.isEmpty()) Text(if (SharedLists.canEdit(list.role)) "No tasks yet. Add the first one above." else "No tasks yet.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+            tasks.forEach { t ->
+                val done = SharedLists.stateFor(list.mode, t) == SharedLists.State.COMPLETED
+                val who = if (list.mode == SharedLists.Mode.ASSIGNED && t.assigneeUserId != null)
+                    " · " + (d.members.firstOrNull { it.userId == t.assigneeUserId }?.label ?: "a member") else ""
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("sharedTask:${t.title}")) {
+                    Checkbox(checked = done, enabled = SharedLists.canTick(list, me?.userId, t), onCheckedChange = {
+                        tasks = tasks.map { x -> if (x.id != t.id) x else if (list.mode == SharedLists.Mode.INDIVIDUAL) x.copy(myState = if (done) SharedLists.State.NOT_STARTED else SharedLists.State.COMPLETED) else x.copy(state = if (done) SharedLists.State.NOT_STARTED else SharedLists.State.COMPLETED) }
+                        act { repo.setState(list.id, t.id, if (done) SharedLists.State.NOT_STARTED else SharedLists.State.COMPLETED) }
+                    })
+                    Column(Modifier.weight(1f)) {
+                        Text(t.title + who, textDecoration = if (done) TextDecoration.LineThrough else null)
+                        t.reopenReason?.let { Text("Reopened: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                    if (SharedLists.canEdit(list.role)) TextButton(onClick = { confirm = "Delete “${t.title}” for everyone?" to suspend { repo.deleteTask(list.id, t.id) } }) { Text("Delete") }
+                }
+            }
+
+            progress?.takeIf { it.people.size > 1 }?.let { p ->
+                com.alondra1.app.design.SectionLabel("Progress by person", modifier = Modifier.padding(top = 8.dp))
+                p.people.forEach { Text("${it.label}: ${it.completed} of ${it.total}") }
+            }
+
+            com.alondra1.app.design.SectionLabel("People", modifier = Modifier.padding(top = 12.dp))
+            d.members.forEach { m ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp)) {
+                    Text("${m.label} · ${m.role.label}", modifier = Modifier.weight(1f))
+                    if (list.role == SharedLists.Role.OWNER && m.role != SharedLists.Role.OWNER)
+                        TextButton(onClick = { confirm = "Remove ${m.label} from the list?" to suspend { repo.removeMember(list.id, m.userId) } }) { Text("Remove") }
+                }
+            }
+
+            if (list.role == SharedLists.Role.OWNER) {
+                com.alondra1.app.design.SectionLabel("Invite by email", modifier = Modifier.padding(top = 12.dp))
+                OutlinedTextField(value = email, onValueChange = { email = it }, singleLine = true, label = { Text("Email address") },
+                    modifier = Modifier.fillMaxWidth().testTag("inviteEmail"))
+                SharedLists.Role.entries.filter { it != SharedLists.Role.OWNER }.forEach { r ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                        .selectable(selected = role == r, onClick = { role = r }, role = Role.RadioButton)) {
+                        RadioButton(selected = role == r, onClick = null)
+                        Text("${r.label} (${r.help})", modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+                Button(enabled = email.isNotBlank(), onClick = { val to = email.trim(); email = ""; act("Invitation sent to $to. It works for 7 days.") { repo.invite(list.id, to, role) } },
+                    modifier = Modifier.testTag("sendInvite")) { Text("Invite") }
+                Text("Joining is free. People sign in with the invited address; nothing else of yours is shared. Attachments are not part of shared lists.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+                invites.forEach { i ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text("${i.email} · ${i.role.label}", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { act { repo.revokeInvite(list.id, i.id) } }) { Text("Revoke") }
+                    }
+                }
+            }
+
+            Row(Modifier.padding(vertical = 16.dp)) {
+                if (list.role == SharedLists.Role.OWNER)
+                    OutlinedButton(onClick = { confirm = "Delete “${list.name}” for everyone? This can't be undone." to suspend { repo.delete(list.id); onDismiss() } }) { Text("Delete shared list") }
+                else if (me != null)
+                    OutlinedButton(onClick = { confirm = "Leave “${list.name}”?" to suspend { repo.removeMember(list.id, me.userId); onDismiss() } }) { Text("Leave list") }
+            }
+        }
+    }
+    confirm?.let { (question, action) ->
+        AlertDialog(
+            onDismissRequest = { confirm = null },
+            text = { Text(question) },
+            confirmButton = { TextButton(onClick = { confirm = null; act { action() } }) { Text("OK") } },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
+        )
+    }
+}

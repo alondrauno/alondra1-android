@@ -428,6 +428,11 @@ fun ListsScreen(viewModel: TodoViewModel, onOpen: (TodoSelection) -> Unit, onSea
                     androidx.compose.material3.OutlinedButton(onClick = { creatingGroup = true }) { Text("New group") }
                 }
             }
+            item(key = "shared") {
+                // Shared lists live in Lists (no new tab, spec V2.1 §3.7).
+                val signedIn = container.cloud?.session?.state?.collectAsStateWithLifecycle()?.value?.signedIn == true
+                com.alondra1.app.features.shared.SharedListsSection(container.sharedLists, signedIn, onSignIn = onSettings)
+            }
             item(key = "plan") {
                 androidx.compose.material3.TextButton(onClick = { planning = true }, modifier = Modifier.testTag("planForMe")) {
                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp)); Text("Plan for me")

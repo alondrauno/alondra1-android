@@ -50,6 +50,8 @@ class AppContainer(
     val search = SearchRepository(db)
     /** Plan for me; null without a cloud account. */
     val planning = cloud?.let { com.alondra1.app.data.repository.PlanningRepository(it.api, it.session, it.account) }
+    /** Shared lists (shared lists spec V2.1 §3): online, outside every space. */
+    val sharedLists = cloud?.let { com.alondra1.app.data.repository.SharedListsRepository(it.api, it.session) }
     val backgrounds = com.alondra1.app.data.settings.BackgroundStore(backgroundsDir)
     val taskFiles = com.alondra1.app.data.repository.TaskFiles(db, taskFilesDir, time)
 
