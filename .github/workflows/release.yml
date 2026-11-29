@@ -19,7 +19,7 @@ permissions:
 jobs:
   dev-apk:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux]
     permissions:
       contents: write # the dev-latest prerelease
     steps:
@@ -93,7 +93,7 @@ jobs:
 
   prod-bundle:
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux]
     outputs:
       sha256: ${{ steps.sum.outputs.sha256 }}
     steps:
@@ -122,7 +122,7 @@ jobs:
 
   publish:
     needs: prod-bundle
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux]
     environment: prod
     permissions:
       contents: write
