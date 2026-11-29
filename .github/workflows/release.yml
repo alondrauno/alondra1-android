@@ -60,6 +60,13 @@ jobs:
           name: Alondra1-dev-apk
           path: out/
           retention-days: 14
+      # Marketing captures rendered by MarketingCaptureTest in the test step above (AL1-SPEC-0014 §9).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: marketing-captures
+          path: app/build/outputs/marketing/
+          retention-days: 30
+          if-no-files-found: error
       # Public download (owner decision 2026-11-26): the rolling "dev-latest" prerelease of this public repository, so
       # https://github.com/<owner>/alondra1-android/releases/download/dev-latest/Alondra1-dev.apk always serves the
       # newest signed Dev APK. Only signed builds are published. Tags v* (prod) are separate and untouched.
