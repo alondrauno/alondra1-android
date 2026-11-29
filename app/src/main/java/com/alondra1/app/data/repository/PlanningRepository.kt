@@ -25,6 +25,9 @@ class PlanningRepository(private val api: ApiClient, private val session: Sessio
 
     suspend fun usage(): JsonObject = guarded { api.call("GET", "/v1/planning/usage", tenant = tenant()) }
 
+    /** GET /v1/planning/quota: whether the space's plan includes Plan for me (quota.entitled). */
+    suspend fun quota(): JsonObject = guarded { api.call("GET", "/v1/planning/quota", tenant = tenant()) }
+
     private inline fun <T> guarded(block: () -> T): T = try {
         block()
     } catch (e: ApiException) {

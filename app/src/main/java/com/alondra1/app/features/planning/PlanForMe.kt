@@ -49,12 +49,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.alondra1.app.AppContainer
+import com.alondra1.app.BuildConfig
 import com.alondra1.app.core.Ids
 import com.alondra1.app.data.repository.PlanningException
 import com.alondra1.app.data.repository.TodoRepository
@@ -90,7 +92,14 @@ fun PlanForMeSheet(container: AppContainer, onDismiss: () -> Unit, onSaved: (Pla
     val lists by container.todo.observeLists().collectAsStateWithLifecycle(initialValue = emptyList())
     val tags by container.tags.observeTags().collectAsStateWithLifecycle(initialValue = emptyList())
     val session = container.cloud?.session?.state?.collectAsStateWithLifecycle()
-    val canGenerate = planning != null && session?.value?.signedIn == true
+    val signedInNow = session?.value?.signedIn == true
+    // The space's plan has no Plan for me (analytics spec §8.1): the plan banner instead of a working form.
+    var planGate by remember { mutableStateOf(false) }
+    LaunchedEffect(signedInNow) {
+        if (planning == null || !signedInNow) return@LaunchedEffect
+        planGate = try { !Planning.entitled(planning.quota()) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { false }
+    }
+    val canGenerate = planning != null && signedInNow && !planGate
 
     var stage by remember { mutableStateOf(Stage.INPUT) }
     var topic by rememberSaveable { mutableStateOf("") }
@@ -140,6 +149,7 @@ fun PlanForMeSheet(container: AppContainer, onDismiss: () -> Unit, onSaved: (Pla
             } catch (e: PlanningException) {
                 if (mine != generation.intValue) return@launch
                 stage = back
+                if (e.code == "PLAN_REQUIRED") { planGate = true; return@launch }
                 failure = Failure(Planning.errorMessage(e.code, e.message), e.code, e.question, e.resetsAt)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -210,8 +220,8 @@ fun PlanForMeSheet(container: AppContainer, onDismiss: () -> Unit, onSaved: (Pla
                         "AI provider (Azure OpenAI) to make the plan; nothing else from your account is sent. Don't enter confidential information.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (!canGenerate) Text("Plan for me needs an Alondra1 account. Sign in from Settings → Account; your lists stay as they are.",
-                    modifier = Modifier.testTag("planSignIn"))
+                if (planning == null || !signedInNow) MagicGate(Planning.GATE_ACCOUNT_TITLE, Planning.GATE_ACCOUNT_BODY + " Sign in or create an account in Settings → Account.", Modifier.testTag("planSignIn"))
+                else if (planGate) MagicGate(Planning.GATE_PLAN_TITLE, Planning.GATE_PLAN_BODY, Modifier.testTag("planGate"))
                 failure?.let { FailureText(it, onUsage) }
                 if (stage == Stage.WORKING) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -374,6 +384,22 @@ fun PlanUsageSection(container: AppContainer) {
             error != null -> Text(error!!, color = MaterialTheme.colorScheme.onSurfaceVariant)
             lines == null -> Text("Loading…", color = MaterialTheme.colorScheme.onSurfaceVariant)
             else -> lines!!.forEach { Text(it) }
+        }
+    }
+}
+
+/** The inline unlock banner in the feature surface (analytics spec §8.2), never a start-up pop-up. */
+@Composable
+private fun MagicGate(title: String, body: String, modifier: Modifier = Modifier) {
+    val uri = LocalUriHandler.current
+    androidx.compose.material3.Surface(
+        modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
+        shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(body, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+            TextButton(onClick = { runCatching { uri.openUri("${BuildConfig.WEBSITE_ORIGIN}/pricing/") } }) { Text("View plans") }
         }
     }
 }

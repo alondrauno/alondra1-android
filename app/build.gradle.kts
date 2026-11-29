@@ -66,6 +66,7 @@ android {
             // No public support channel yet in prod: Settings shows no feedback link.
             buildConfigField("String", "FEEDBACK_URL", "\"\"")
             buildConfigField("String", "API_ORIGIN", "\"https://api.alondra1.com\"")
+            buildConfigField("String", "WEBSITE_ORIGIN", "\"https://alondra1.com\"")
             buildConfigField("String", "DISCOVERY_PRIMARY", "\"https://config.alondra1.com/manifest.json\"")
             buildConfigField("String", "DISCOVERY_MIRROR", "\"https://config2.alondra1.com/manifest.json\"")
             // Public keys of the prod discovery signer (alondra1-infra discovery/trust/prod.json); empty until created.
@@ -81,6 +82,7 @@ android {
             // Testers' feedback: the public issue form of alondra1-www (owner decision 2026-11-26).
             buildConfigField("String", "FEEDBACK_URL", "\"https://github.com/alondrauno/alondra1-www/issues/new/choose\"")
             buildConfigField("String", "API_ORIGIN", "\"https://api.alondra1.dev\"")
+            buildConfigField("String", "WEBSITE_ORIGIN", "\"https://alondra1.dev\"")
             buildConfigField("String", "DISCOVERY_PRIMARY", "\"https://config.alondra1.dev/manifest.json\"")
             buildConfigField("String", "DISCOVERY_MIRROR", "\"https://config2.alondra1.dev/manifest.json\"")
             // Public keys of the dev discovery signer (alondra1-infra discovery/trust/dev.json).

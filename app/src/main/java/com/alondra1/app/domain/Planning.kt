@@ -121,13 +121,27 @@ object Planning {
         "PROVIDER_TIMEOUT" -> "Planning took too long. Try again; your text is kept."
         "PROVIDER_UNAVAILABLE", "INVALID_PROVIDER_OUTPUT" -> "The plan could not be made this time. Try again; your text is kept."
         "ACCOUNT_SUSPENDED" -> "Plan for me is turned off for this account. Your lists are still available."
+        "PLAN_REQUIRED" -> GATE_PLAN_BODY
         else -> fallback?.takeIf(String::isNotBlank) ?: "The plan could not be made. Try again."
     }
+
+    // The inline unlock banner (analytics spec §8.2): the same words on every client.
+    const val GATE_ACCOUNT_TITLE = "Unlock Magic with an Alondra1 account"
+    const val GATE_ACCOUNT_BODY = "Create an account or sign in, then choose a plan to use AI-powered productivity features. " +
+        "Your existing local tasks, notes and other data stay on your device unless you choose to synchronize them."
+    const val GATE_PLAN_TITLE = "Plan for me is part of Personal and Friends & Family"
+    const val GATE_PLAN_BODY = "Your plan doesn't include AI features. Your tasks and lists are not affected. " +
+        "Payments are not open yet; plans can't be bought in the app."
+
+    /** quota.entitled from GET /v1/planning/quota (or /usage): false only when the server says the plan has no Plan for me. */
+    fun entitled(response: JsonObject): Boolean =
+        (response["quota"] as? JsonObject)?.get("entitled")?.jsonPrimitive?.booleanOrNull != false
 
     /** The lines of Settings → Usage & limits from GET /v1/planning/usage. Counts only, never costs. */
     fun usageLines(u: JsonObject, formatDate: (String) -> String): List<String> {
         if (u["available"]?.jsonPrimitive?.booleanOrNull != true) return listOf("Plan for me is unavailable right now.")
         val q = u["quota"]?.jsonObject ?: return emptyList()
+        if (!entitled(u)) return listOf("Plan for me is part of Personal and Friends & Family. Your plan doesn't include it.")
         fun n(o: JsonObject?, k: String) = o?.get(k)?.jsonPrimitive?.intOrNull ?: 0
         val who = if (q.str("scope") == "tenant") "this space" else "you"
         val remaining = n(q, "remaining")

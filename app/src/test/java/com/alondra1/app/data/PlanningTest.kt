@@ -90,4 +90,16 @@ class PlanningTest {
         assertThrows(IllegalArgumentException::class.java) { runBlocking { c.todo.savePlan("s3", null, home.id, d.tasks.map { it.copy(include = false) }, false, false) } }
         assertThrows(IllegalArgumentException::class.java) { runBlocking { c.todo.savePlan("s4", null, "missing", d.tasks, false, false) } }
     }
+
+    // Analytics spec §8.1/§8.2: the plan gate follows the server; the words are the same on every client.
+    @Test
+    fun planGateFollowsTheServer() {
+        fun json(s: String) = Json.parseToJsonElement(s).jsonObject
+        assertFalse(Planning.entitled(json("""{"enabled":true,"quota":{"plan":"free","limit":0,"entitled":false}}""")))
+        assertTrue(Planning.entitled(json("""{"enabled":true,"quota":{"plan":"personal","limit":100,"entitled":true}}""")))
+        assertTrue(Planning.entitled(json("""{"enabled":true,"quota":{"plan":"free","limit":10}}""")))
+        assertEquals(Planning.GATE_PLAN_BODY, Planning.errorMessage("PLAN_REQUIRED", "x"))
+        val usage = json("""{"available":true,"quota":{"plan":"free","scope":"user","limit":0,"used":0,"remaining":0,"resets_at":"2026-12-01T00:00:00Z","entitled":false}}""")
+        assertEquals(listOf("Plan for me is part of Personal and Friends & Family. Your plan doesn't include it."), Planning.usageLines(usage) { it })
+    }
 }
