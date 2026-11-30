@@ -225,7 +225,9 @@ Code: `features/settings/SettingsScreen.kt`, `data/settings/SettingsRepository.k
 | SET-GEN-02 | First day of week, time format, default list for new tasks | Done | |
 | SET-PRIV-01 | Delete local data: shows counts, type DELETE to confirm | Done | |
 | SET-PRIV-02 | No OS cloud backup; device-to-device transfer of data but not tokens | Done | |
-| SET-PRIV-03 | No analytics, crash upload or ads; free builds make no network request | Done | |
+| SET-PRIV-03 | No ads, no crash reports (messages, stacks, files); free builds make no network request unless usage statistics are turned on | Done | |
+| SET-PRIV-04 | Optional usage statistics (analytics spec §3–§6): off unless turned on in Settings → Privacy & data (when the app has a cloud, never in demo mode); random installation id made on opting in, deleted with the queue on opting out; nothing before consent; registry values only (tasks by view, lists, Plan for me gate and results, shared lists, launches, sessions); queue kept a week, batches of 50, backoff; guest events without the token, signed-in events with it, `registration_done` links the installation | Done | `data/telemetry/`; `TelemetryTest`, `TelemetryTransportTest`, `AppFlowsTest` (no titles). |
+| SET-PRIV-05 | Crash counts: the uncaught-exception handler writes a marker (time and session) and the next start sends `app_crashed` fatal once; never a message, stack or file | Done | Only with usage statistics on. |
 | SET-ACC-01 | Accessibility: TalkBack labels, 200 % font tested | Done | Robolectric test at 200 %. |
 | SET-ABOUT-01 | About: version and environment, Copy diagnostics (no email address, ids or contents), Send feedback on dev (`BuildConfig.FEEDBACK_URL`, the public alondra1-www issue form; empty in prod) | Done | `features/settings/Diagnostics.kt`, `AppFlowsTest.aboutShowsVersionEnvironmentDiagnosticsAndFeedback`. |
 

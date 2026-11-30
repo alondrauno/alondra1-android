@@ -4,7 +4,8 @@ Requirements for Alondra1 for Android, collected from the [backend specification
 
 ## Status
 
-Not started.
+Implemented: every rule below is built and tested; see [FEATURE-MAP.md](FEATURE-MAP.md) (`CLOUD-*`, `SYNC-*`) and
+[CLOUD.md](CLOUD.md) for the evidence.
 
 ## Platform choices
 
@@ -13,7 +14,7 @@ Not started.
 | Local storage | Room/SQLite, with an outbox for pending changes |
 | Credentials | Android Keystore |
 | Background sync | WorkManager (best effort, subject to OS constraints) |
-| Invitations | App Links for invitations, if applicable |
+| Invitations | App Links for shared-list invitations (`https://app.<env>/shared/join`, verified by `assetlinks.json`), plus the `alondra1` / `alondra1-dev` scheme |
 
 ## Shared rules
 

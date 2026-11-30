@@ -83,7 +83,7 @@ Same semantics as the Windows app ([shared task contract](https://github.com/alo
 
 - The database lives in the app's private storage, with no exported content providers.
 - **Google cloud backup:** nothing is backed up (`data_extraction_rules.xml`), because OS backups are not Alondra1 Cloud Sync. **Device-to-device transfer** brings tasks, notes, events and settings to a new phone; shared preferences (account tokens) are excluded.
-- No analytics, no crash upload, no ads. In free mode, no network request is made at all.
+- No ads and no crash reports. Usage statistics are off by default; turned on (Settings → Privacy & data), the app sends counts only, never content, messages or stacks. In free mode with statistics off, no network request is made at all.
 - **Settings → Privacy & data → Delete local data** wipes this device only, after showing counts and asking you to type DELETE.
 - Schema changes need a new Room version and migration. `RepositoriesTest.committedSchemaMatchesTheEntities` fails if the entities change without one. Destructive migrations are never used.
 
