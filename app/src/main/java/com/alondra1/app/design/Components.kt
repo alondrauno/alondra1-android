@@ -303,7 +303,7 @@ fun ListRow(icon: ImageVector, label: String, count: Int, onClick: () -> Unit, m
             Spacer(Modifier.width(Space.l))
             Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(vertical = Space.l), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (count > 0) Text(count.toString(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.semantics { contentDescription = "$count open" })
+                modifier = Modifier.padding(start = Space.s).semantics { contentDescription = "$count open" })
             trailing?.invoke()
         }
     }

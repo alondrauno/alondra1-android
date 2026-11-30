@@ -168,9 +168,10 @@ fun TodoScreen(
         belowHeader()
 
         if (state.showsStatusFilter) {
-            Row(Modifier.padding(horizontal = com.alondra1.app.design.Space.screen), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Scrolls sideways rather than squeezing the chips (at 200 % font "Completed" broke inside the word).
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = com.alondra1.app.design.Space.screen), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatusFilter.entries.forEach { filter ->
-                    FilterChip(selected = state.status == filter, onClick = { viewModel.setStatus(filter) }, label = { Text(filter.label) })
+                    FilterChip(selected = state.status == filter, onClick = { viewModel.setStatus(filter) }, label = { Text(filter.label, maxLines = 1, softWrap = false) })
                 }
             }
         }

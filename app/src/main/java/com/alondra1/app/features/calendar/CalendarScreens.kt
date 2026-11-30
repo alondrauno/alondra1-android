@@ -193,8 +193,12 @@ fun CalendarScreen(
     val wide = LocalConfiguration.current.screenWidthDp >= 840
 
     Column(Modifier.fillMaxSize()) {
+        // With a large font the month gets its own line (beside the controls it broke inside the word: "Novem-ber").
+        if (embedded && largeFont()) Text(Format.monthTitle(state.month.year, state.month.month), style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 8.dp).testTag("monthTitle"))
         if (embedded) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp)) {
-            Text(Format.monthTitle(state.month.year, state.month.month), style = MaterialTheme.typography.titleMedium,
+            if (largeFont()) Spacer(Modifier.weight(1f))
+            else Text(Format.monthTitle(state.month.year, state.month.month), style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f).testTag("monthTitle"))
             IconButton(onClick = { viewModel.shiftMonth(-1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous month") }
             TextButton(onClick = { viewModel.goToday() }) { Text("Today") }
@@ -433,8 +437,12 @@ private fun DayPanel(
 private fun DayHeader(state: CalendarState, onAddEvent: () -> Unit, onAddTask: () -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         HorizontalDivider()
+        // With a large font the day gets its own line above the buttons (beside them "Today" broke into "To-day").
+        if (largeFont()) Text(Format.relativeDate(state.selected, state.today), style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp).testTag("dayHeading"))
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(Format.relativeDate(state.selected, state.today), style = MaterialTheme.typography.titleMedium,
+            if (largeFont()) Spacer(Modifier.weight(1f))
+            else Text(Format.relativeDate(state.selected, state.today), style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.weight(1f).testTag("dayHeading"))
             OutlinedButton(onClick = onAddTask, modifier = Modifier.testTag("addTaskOnDay")) { Icon(Icons.Filled.AddTask, null); Spacer(Modifier.width(4.dp)); Text("Task") }
             Spacer(Modifier.width(8.dp))
@@ -700,3 +708,7 @@ fun EventEditorScreen(viewModel: EventEditorViewModel, onClose: () -> Unit, onMe
         )
     }
 }
+
+/** The person's font size is large (above 130 %): headers put their title on its own line. */
+@Composable
+private fun largeFont(): Boolean = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
