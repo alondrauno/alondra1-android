@@ -53,6 +53,8 @@ class TabletAndOnboardingTest {
         rule.waitUntilAtLeastOneExists(hasTestTag("navRail"), 5_000)
         rule.onNodeWithTag("detailPane").assertIsDisplayed()
         rule.onNodeWithText("No task selected").assertIsDisplayed()
+        // The task list fills from the database after the rail appears (it raced under a full test run).
+        rule.waitUntilAtLeastOneExists(hasTestTag("task:Tablet task"), 5_000)
         rule.onNodeWithTag("task:Tablet task").performClick()
         rule.waitUntilAtLeastOneExists(hasTestTag("taskTitle"), 5_000)
         rule.onNodeWithTag("task:Tablet task").assertIsDisplayed()

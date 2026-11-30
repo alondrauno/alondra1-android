@@ -34,7 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import com.alondra1.app.design.AppSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -272,7 +272,7 @@ fun PlanForMeSheet(container: AppContainer, onDismiss: () -> Unit, onSaved: (Pla
                             OutlinedTextField(value = t.description, onValueChange = { v -> row(t.key) { it.copy(description = v) } }, label = { Text("Details") }, modifier = Modifier.fillMaxWidth())
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("Important", modifier = Modifier.weight(1f))
-                                Switch(checked = t.important, onCheckedChange = { c -> row(t.key) { it.copy(important = c) } })
+                                AppSwitch(checked = t.important, onCheckedChange = { c -> row(t.key) { it.copy(important = c) } })
                             }
                             t.subtasks.forEachIndexed { j, s ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -306,7 +306,7 @@ fun PlanForMeSheet(container: AppContainer, onDismiss: () -> Unit, onSaved: (Pla
                     listOf("" to "No tag") + tags.map { it.id to "#" + it.name }) { tagId = it.ifEmpty { null } }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Include suggested due dates", modifier = Modifier.weight(1f))
-                    Switch(checked = includeDates, onCheckedChange = { includeDates = it }, modifier = Modifier.testTag("planDates"))
+                    AppSwitch(checked = includeDates, onCheckedChange = { includeDates = it }, modifier = Modifier.testTag("planDates"))
                 }
                 failure?.let { FailureText(it, onUsage) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

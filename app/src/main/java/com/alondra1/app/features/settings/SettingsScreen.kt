@@ -27,7 +27,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.alondra1.app.design.AppSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -129,7 +129,7 @@ fun SettingsScreen(onBack: () -> Unit, accountSection: @Composable () -> Unit, o
                 ListItem(
                     headlineContent = { Text("Hide reminder text on the lock screen") },
                     supportingContent = { Text("The lock screen shows only \"Alondra1 reminder\".") },
-                    trailingContent = { Switch(checked = settings.privateNotifications, onCheckedChange = null) },
+                    trailingContent = { AppSwitch(checked = settings.privateNotifications, onCheckedChange = null) },
                     modifier = Modifier.toggleable(settings.privateNotifications, role = Role.Switch) { v ->
                         scope.launch { container.settings.setPrivateNotifications(v) }
                     },

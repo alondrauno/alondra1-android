@@ -36,7 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.alondra1.app.design.AppSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -109,7 +109,7 @@ fun BackgroundScreen(onBack: () -> Unit) {
                 ListItem(
                     headlineContent = { Text("Show a background behind the workspace") },
                     supportingContent = { Text("Pictures stay on this device.") },
-                    trailingContent = { Switch(checked = bg.enabled, onCheckedChange = null) },
+                    trailingContent = { AppSwitch(checked = bg.enabled, onCheckedChange = null) },
                     modifier = Modifier.testTag("backgroundEnabled").toggleable(bg.enabled, role = Role.Switch) { save(bg.copy(enabled = it)) },
                 )
             }

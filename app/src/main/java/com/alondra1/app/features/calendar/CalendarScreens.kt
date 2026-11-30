@@ -54,7 +54,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.alondra1.app.design.AppSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -635,7 +635,7 @@ fun EventEditorScreen(viewModel: EventEditorViewModel, onClose: () -> Unit, onMe
             if (!viewModel.isNew) com.alondra1.app.features.tags.TagSection(com.alondra1.app.domain.TagRules.EVENT, viewModel.id)
             Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
                 Column {
-                    ListItem(headlineContent = { Text("All day") }, trailingContent = { Switch(checked = viewModel.allDay, onCheckedChange = null) },
+                    ListItem(headlineContent = { Text("All day") }, trailingContent = { AppSwitch(checked = viewModel.allDay, onCheckedChange = null) },
                         modifier = Modifier.testTag("allDay").toggleable(viewModel.allDay, role = Role.Switch) { viewModel.allDay = it; viewModel.error = null })
                     HorizontalDivider()
                     ListItem(

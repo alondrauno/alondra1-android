@@ -50,7 +50,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.alondra1.app.design.AppSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -288,14 +288,14 @@ private fun TaskDetailBody(viewModel: TaskDetailViewModel, task: TaskEntity, lis
                 // The whole row is the switch, so a screen reader names it by its label (and the target is large).
                 ListItem(
                     headlineContent = { Text("Completed") },
-                    trailingContent = { Switch(checked = task.completed, onCheckedChange = null) },
+                    trailingContent = { AppSwitch(checked = task.completed, onCheckedChange = null) },
                     modifier = Modifier.toggleable(task.completed, role = Role.Switch) { done -> viewModel.setCompleted(done) },
                 )
                 HorizontalDivider()
                 ListItem(
                     leadingContent = { Icon(Icons.Filled.WbSunny, contentDescription = null) },
                     headlineContent = { Text(if (task.myDayDate == today) "In My Day" else "Add to My Day") },
-                    trailingContent = { Switch(checked = task.myDayDate == today, onCheckedChange = null) },
+                    trailingContent = { AppSwitch(checked = task.myDayDate == today, onCheckedChange = null) },
                     modifier = Modifier.toggleable(task.myDayDate == today, role = Role.Switch) { add ->
                         viewModel.edit { it.copy(myDayDate = if (add) today else null) }
                     },

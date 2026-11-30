@@ -25,6 +25,9 @@ ALLOWED_LITERAL_FILES = {THEME, TAGS}  # the only places colors are defined
 NAMED = re.compile(r"\bColor\.(White|Black|Red|Green|Blue|Gray|DarkGray|LightGray|Yellow|Cyan|Magenta)\b")
 LITERAL = re.compile(r"\bColor\(\s*0x[0-9A-Fa-f]{6,8}")
 GRADIENT = re.compile(r"\b(linear|vertical|horizontal|radial|sweep)Gradient\(")
+# Components whose Material defaults break the design system, with the app's own version to use instead.
+WRAPPED = {"Switch": "AppSwitch (design/Components.kt): the default off state is 1.2:1"}
+COMPONENTS = MAIN / "java" / "com" / "alondra1" / "app" / "design" / "Components.kt"
 
 
 def load() -> dict:
@@ -144,6 +147,10 @@ def literal_problems() -> list[str]:
                 out.append(f"{rel}:{n}: named color {NAMED.search(code).group(0)} (use a design token)")
             if GRADIENT.search(code):
                 out.append(f"{rel}:{n}: gradient (not part of the design system, L15)")
+            if path != COMPONENTS:
+                for name, use in WRAPPED.items():
+                    if re.search(r"(?<![\w.])" + name + r"\(", code):
+                        out.append(f"{rel}:{n}: Material {name} directly; use {use}")
     return out
 
 

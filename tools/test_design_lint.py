@@ -66,6 +66,13 @@ class DesignLint(unittest.TestCase):
         self.assertFalse(dl.NAMED.search("Color.Transparent"))
         self.assertTrue(dl.GRADIENT.search("Brush.verticalGradient(listOf(a, b))"))
 
+    def test_wrapped_components_must_use_the_app_version(self):
+        import re
+        rule = lambda code: re.search(r"(?<![\w.])Switch\(", code)
+        self.assertTrue(rule("trailingContent = { Switch(checked = on, onCheckedChange = null) }"))
+        self.assertFalse(rule("AppSwitch(checked = on, onCheckedChange = null)"))
+        self.assertIn("Switch", dl.WRAPPED)
+
 
 if __name__ == "__main__":
     unittest.main()

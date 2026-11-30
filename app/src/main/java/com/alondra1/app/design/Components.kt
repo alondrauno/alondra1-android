@@ -39,6 +39,8 @@ import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -309,3 +311,18 @@ fun ListRow(icon: ImageVector, label: String, count: Int, onClick: () -> Unit, m
 
 @Suppress("unused")
 private val keep = PaddingValues(0.dp)
+
+/**
+ * The app's switch: Material's, with an off state that can be seen (WCAG 1.4.11, 3:1 for a control's boundary). The
+ * default draws the off track and border in the outline role, which is the decorative border token (1.2:1 on the page);
+ * here they use the muted text color (5.6:1 or more in both themes). Use this instead of Switch (tools/design_lint.py).
+ */
+@Composable
+fun AppSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Switch(
+        checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled,
+        colors = SwitchDefaults.colors(uncheckedBorderColor = muted, uncheckedThumbColor = muted,
+            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+    )
+}
