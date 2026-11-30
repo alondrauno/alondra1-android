@@ -21,6 +21,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -90,5 +91,22 @@ class SharedListsRepositoryTest {
 
         repo.deleteComment("l", "t", "c1")
         assertEquals("DELETE /v1/shared-lists/l/tasks/t/comments/c1", sent().first)
+    }
+
+    @Test fun emailSettingsAndMuting() = runBlocking {
+        server.enqueue(ok("""{"assigned":true,"feedback":false,"due":true,"digest":"weekly","time_zone":"Europe/Berlin"}"""))
+        assertEquals(SharedLists.EmailPrefs(true, false, true, "weekly", "Europe/Berlin"), repo.emailPrefs())
+        assertEquals("GET /v1/shared-lists/notifications", sent().first)
+        server.enqueue(ok("{}"))
+        repo.setEmailPrefs(SharedLists.EmailPrefs(assigned = false, digest = "daily"), timeZone = "Asia/Tokyo")
+        val (put, body) = sent()
+        assertEquals("PUT /v1/shared-lists/notifications", put)
+        assertEquals(listOf("false", "true", "true", "daily", "Asia/Tokyo"), listOf("assigned", "feedback", "due", "digest", "time_zone").map { body!![it]!!.jsonPrimitive.content })
+        server.enqueue(ok("{}"))
+        repo.setMuted("l", true)
+        val (mute, muted) = sent()
+        assertEquals("PUT /v1/shared-lists/l/mute", mute)
+        assertEquals("true", muted!!["muted"]!!.jsonPrimitive.content)
+        assertTrue(SharedLists.parseList(Json.parseToJsonElement("""{"id":"l","name":"x","mode":"assigned","role":"participant","member_count":2,"seq":1,"muted":true}""").jsonObject).muted)
     }
 }

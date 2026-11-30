@@ -79,6 +79,7 @@ fun SharedListsSection(repo: SharedListsRepository?, signedIn: Boolean, onSignIn
     var open by remember { mutableStateOf<SharedLists.SharedList?>(null) }
     var creating by remember { mutableStateOf(false) }
     var joining by remember { mutableStateOf(false) }
+    var emailSettings by remember { mutableStateOf(false) }
     var invite by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
     val pendingInvite by SharedInvites.pending.collectAsState()
@@ -115,11 +116,13 @@ fun SharedListsSection(repo: SharedListsRepository?, signedIn: Boolean, onSignIn
             }
             TextButton(onClick = { joining = true }, modifier = Modifier.testTag("joinSharedList")) { Text("Join with a code") }
         }
+        TextButton(onClick = { emailSettings = true }, modifier = Modifier.testTag("sharedEmailSettings")) { Text("Email settings") }
     }
     if (repo == null) return
     if (creating) NewSharedListDialog(repo, onDismiss = { creating = false }) { made -> creating = false; reload++; open = made }
     if (joining) JoinSharedListDialog(repo, invite, onDismiss = { joining = false; invite = null }) { joined -> joining = false; invite = null; reload++; open = joined }
     open?.let { l -> SharedListSheet(repo, l, onDismiss = { open = null; reload++ }) }
+    if (emailSettings) EmailSettingsDialog(repo, onDismiss = { emailSettings = false })
 }
 
 @Composable
@@ -402,6 +405,16 @@ private fun SharedListSheet(repo: SharedListsRepository, initial: SharedLists.Sh
                 }
             }
 
+            var muted by remember(list.id, list.muted) { mutableStateOf(list.muted) }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 8.dp)
+                .selectable(selected = !muted, role = Role.Switch, onClick = {
+                    muted = !muted
+                    val m = muted
+                    act { repo.setMuted(list.id, m) }
+                }).testTag("sharedEmails")) {
+                Text("Email me about this list (what is assigned or given to me, feedback, due today)", modifier = Modifier.weight(1f))
+                androidx.compose.material3.Switch(checked = !muted, onCheckedChange = null)
+            }
             Text("This list is kept on this device, so you can read it and tick tasks offline. If you lose access, the copy is removed the next time this device is online; a device that stays offline keeps its copy until then. Logging out removes it.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
             Row(Modifier.padding(vertical = 16.dp)) {
@@ -496,4 +509,59 @@ internal fun SharedTaskDetail(
             }
         }
     }
+}
+
+/**
+ * Which shared-list emails this account gets (§3.7): only about what concerns the person, at most one every 10 minutes;
+ * lists everyone ticks together send none per change. Saved with this device's time zone.
+ */
+@Composable
+private fun EmailSettingsDialog(repo: SharedListsRepository, onDismiss: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var prefs by remember { mutableStateOf<SharedLists.EmailPrefs?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        try { prefs = repo.emailPrefs() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { error = messageOf(e) }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Shared list emails") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("Emails go only to the person a change concerns, at most one every 10 minutes. Lists everyone ticks together send none.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val p = prefs
+                if (p == null && error == null) Text("Loading…")
+                if (p != null) {
+                    @Composable fun option(label: String, on: Boolean, tag: String, change: (Boolean) -> SharedLists.EmailPrefs) =
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .selectable(selected = on, role = Role.Checkbox, onClick = { prefs = change(!on) }).testTag(tag)) {
+                            Checkbox(checked = on, onCheckedChange = null)
+                            Text(label, modifier = Modifier.padding(start = 8.dp))
+                        }
+                    option("A task is assigned or given to me", p.assigned, "emailAssigned") { p.copy(assigned = it) }
+                    option("Feedback for me, or a submission note on my list", p.feedback, "emailFeedback") { p.copy(feedback = it) }
+                    option("A task of mine is due today (in the morning)", p.due, "emailDue") { p.copy(due = it) }
+                    Text("Summary of completed tasks in lists I manage", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp))
+                    listOf("off" to "Never", "daily" to "Daily", "weekly" to "Weekly").forEach { (value, label) ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                            .selectable(selected = p.digest == value, role = Role.RadioButton, onClick = { prefs = p.copy(digest = value) }).testTag("digest:$value")) {
+                            RadioButton(selected = p.digest == value, onClick = null)
+                            Text(label, modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = prefs != null, onClick = {
+                val p = prefs ?: return@TextButton
+                scope.launch {
+                    try { repo.setEmailPrefs(p); onDismiss() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { error = messageOf(e) }
+                }
+            }, modifier = Modifier.testTag("saveEmailSettings")) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

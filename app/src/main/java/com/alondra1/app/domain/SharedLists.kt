@@ -29,7 +29,15 @@ object SharedLists {
 
     enum class State(val wire: String) { NOT_STARTED("not_started"), IN_PROGRESS("in_progress"), COMPLETED("completed") }
 
-    data class SharedList(val id: String, val name: String, val mode: Mode, val role: Role, val memberCount: Int, val seq: Long)
+    data class SharedList(val id: String, val name: String, val mode: Mode, val role: Role, val memberCount: Int, val seq: Long,
+        /** The caller muted this list's emails. */
+        val muted: Boolean = false)
+
+    /** Which shared-list emails the account gets (§3.7). */
+    data class EmailPrefs(val assigned: Boolean = true, val feedback: Boolean = true, val due: Boolean = true, val digest: String = "off", val timeZone: String = "UTC")
+
+    fun parseEmailPrefs(o: JsonObject) = EmailPrefs((o["assigned"] as? JsonPrimitive)?.booleanOrNull ?: true, (o["feedback"] as? JsonPrimitive)?.booleanOrNull ?: true,
+        (o["due"] as? JsonPrimitive)?.booleanOrNull ?: true, o.str("digest") ?: "off", o.str("time_zone") ?: "UTC")
     data class Member(val userId: String, val label: String, val email: String?, val role: Role, val isMe: Boolean)
     data class Detail(val list: SharedList, val members: List<Member>)
     data class Task(
@@ -117,7 +125,7 @@ object SharedLists {
     private fun JsonObject.int(k: String) = (this[k] as? JsonPrimitive)?.intOrNull ?: 0
 
     fun parseList(o: JsonObject) = SharedList(o.str("id").orEmpty(), o.str("name").orEmpty(), mode(o.str("mode")), role(o.str("role")),
-        o.int("member_count"), (o["seq"] as? JsonPrimitive)?.longOrNull ?: 0)
+        o.int("member_count"), (o["seq"] as? JsonPrimitive)?.longOrNull ?: 0, (o["muted"] as? JsonPrimitive)?.booleanOrNull == true)
 
     fun parseDetail(o: JsonObject) = Detail(parseList(o), (o["members"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map {
         Member(it.str("user_id").orEmpty(), it.str("label").orEmpty(), it.str("email"), role(it.str("role")), it.str("label") == "you")

@@ -388,6 +388,18 @@ class SharedListsRepository(
 
     // ---- online only ----
 
+    /** Which shared-list emails the account gets (§3.7). */
+    suspend fun emailPrefs(): SharedLists.EmailPrefs = SharedLists.parseEmailPrefs(api.call("GET", "/v1/shared-lists/notifications"))
+
+    /** Saves the preferences with this device's time zone, for the morning due-today email. */
+    suspend fun setEmailPrefs(p: SharedLists.EmailPrefs, timeZone: String = java.time.ZoneId.systemDefault().id) {
+        api.call("PUT", "/v1/shared-lists/notifications", buildJsonObject {
+            put("assigned", p.assigned); put("feedback", p.feedback); put("due", p.due); put("digest", p.digest); put("time_zone", timeZone)
+        })
+    }
+
+    suspend fun setMuted(listId: String, muted: Boolean) { api.call("PUT", path(listId, "/mute"), buildJsonObject { put("muted", muted) }) }
+
     suspend fun create(name: String, mode: SharedLists.Mode): SharedLists.SharedList = SharedLists.parseList(api.call("POST", "/v1/shared-lists",
         buildJsonObject { put("id", UUID.randomUUID().toString()); put("name", name.trim()); put("mode", mode.wire) }))
 
