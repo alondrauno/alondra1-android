@@ -47,7 +47,7 @@ jobs:
         run: |
           scripts/check-environment.sh prod app/build/outputs/bundle/prodRelease/app-prod-release.aab
           scripts/check-environment.sh dev app/build/outputs/bundle/devRelease/app-dev-release.aab
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: reports
@@ -58,7 +58,7 @@ jobs:
             app/build/outputs/marketing/
             app/build/outputs/ui-gate/
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: app-dev-debug-apk
           path: app/build/outputs/apk/dev/debug/app-dev-debug.apk
@@ -94,7 +94,7 @@ jobs:
         env:
           A1_VISUAL: ${{ inputs.visual_candidates && '0' || '1' }}
         run: ./gradlew testProdDebugUnitTest --tests "com.alondra1.app.ui.UiGate*" --rerun --stacktrace
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: ui-visual-evidence
