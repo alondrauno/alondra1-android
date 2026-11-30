@@ -13,6 +13,10 @@ class PrefsTelemetryStore(context: Context) : Telemetry.Store {
     override fun put(key: String, value: String?) {
         prefs.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply()
     }
+
+    override fun putNow(key: String, value: String?) {
+        prefs.edit().apply { if (value == null) remove(key) else putString(key, value) }.commit()
+    }
 }
 
 /** For tests and builds without a cloud: kept in memory. */

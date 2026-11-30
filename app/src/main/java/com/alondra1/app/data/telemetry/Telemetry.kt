@@ -38,6 +38,8 @@ class Telemetry(
     interface Store {
         fun get(key: String): String?
         fun put(key: String, value: String?)
+        /** Written before returning (the crash marker: the process ends right after). */
+        fun putNow(key: String, value: String?) = put(key, value)
     }
 
     /**
@@ -71,6 +73,8 @@ class Telemetry(
         data class SharedListCreated(val mode: String) : Event("shared_list_created", mapOf("mode" to mode))
         data object SharedListJoined : Event("shared_list_joined")
         data object RegistrationStarted : Event("registration_start")
+        /** A crash (§4 app quality): fatal = the app ended. No message, stack or file. */
+        data class Crashed(val kind: String) : Event("app_crashed", mapOf("kind" to kind))
         data class RegistrationDone(val newAccount: Boolean) : Event("registration_done", mapOf("kind" to if (newAccount) "new_account" else "existing_account"))
     }
 
@@ -97,6 +101,35 @@ class Telemetry(
             synchronized(this) { queue = mutableListOf() }
             timer?.cancel(); timer = null
         }
+    }
+
+    /**
+     * The app is crashing: remembers when and in which session (only with statistics on), so the next start can count it
+     * in that session. Called from the uncaught-exception handler: writes synchronously and never throws.
+     */
+    fun crashing() {
+        runCatching {
+            if (!enabled) return
+            val id = synchronized(this) { session?.first } ?: return
+            store.putNow(CRASH, "${now().truncatedTo(ChronoUnit.SECONDS)} $id")
+        }
+    }
+
+    /** At start: a crash the last run left behind is recorded with its own session and time, then forgotten. */
+    fun recordPreviousCrash() {
+        val marker = store.get(CRASH) ?: return
+        store.put(CRASH, null)
+        val installation = store.get(INSTALLATION) ?: return
+        if (!enabled) return
+        val (at, id) = marker.split(" ", limit = 2).let { runCatching { Instant.parse(it[0]) to it[1] }.getOrNull() } ?: return
+        if (at.isBefore(now().minus(MAX_AGE_DAYS, ChronoUnit.DAYS))) return
+        synchronized(this) {
+            val current = session
+            session = id to at
+            push(installation, Event.Crashed("fatal"), at)
+            session = current
+        }
+        schedule(30)
     }
 
     /** Records one event if statistics are on (never otherwise). */
@@ -203,6 +236,7 @@ class Telemetry(
         const val ENABLED = "telemetry"
         const val INSTALLATION = "telemetry_installation"
         const val QUEUE = "telemetry_queue"
+        const val CRASH = "telemetry_crash"
         private const val ACCOUNT = "_account"
         private const val MAX_QUEUE = 1000
         private const val MAX_AGE_DAYS = 7L

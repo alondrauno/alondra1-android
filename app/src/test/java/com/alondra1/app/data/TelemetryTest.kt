@@ -132,6 +132,36 @@ class TelemetryTest {
         assertTrue(t.pending().isEmpty())
     }
 
+    @Test fun aFatalCrashIsCountedAtTheNextStartInItsOwnSessionAndTime() {
+        // Analytics spec §4 app quality: a marker as the app crashes, counted when it starts again.
+        val t = telemetry()
+        t.crashing()
+        assertNull("off: nothing is remembered", store.get(Telemetry.CRASH))
+        t.setEnabled(true)
+        val crashedSession = t.pending().last()["session_id"]!!.jsonPrimitive.content
+        t.crashing()
+        clock = clock.plus(Duration.ofHours(3))
+        val next = telemetry()
+        next.recordPreviousCrash()
+        assertNull(store.get(Telemetry.CRASH))
+        val crash = next.pending().single { it["event_name"]!!.jsonPrimitive.content == "app_crashed" }
+        assertEquals(crashedSession, crash["session_id"]!!.jsonPrimitive.content)
+        assertEquals("2026-11-30T09:00:00Z", crash["occurred_at"]!!.jsonPrimitive.content)
+        assertEquals("fatal", crash["properties"]!!.jsonObject["kind"]!!.jsonPrimitive.content)
+        next.recordPreviousCrash()
+        assertEquals("counted once", 1, next.pending().count { it["event_name"]!!.jsonPrimitive.content == "app_crashed" })
+    }
+
+    @Test fun aCrashOlderThanAWeekIsNotSent() {
+        val t = telemetry()
+        t.setEnabled(true)
+        t.crashing()
+        clock = clock.plus(Duration.ofDays(8))
+        val next = telemetry()
+        next.recordPreviousCrash()
+        assertTrue(next.pending().none { it["event_name"]!!.jsonPrimitive.content == "app_crashed" })
+    }
+
     @Test fun theViewOfANewTask() {
         assertEquals("myday", Telemetry.viewOf(com.alondra1.app.domain.SmartView.MY_DAY))
         assertEquals("planned", Telemetry.viewOf(com.alondra1.app.domain.SmartView.PLANNED))

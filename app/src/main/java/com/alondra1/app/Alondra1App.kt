@@ -15,6 +15,14 @@ open class Alondra1App : Application() {
         if (!::container.isInitialized) container = AppContainer.create(this)
         Notifications.createChannels(this)
         container.telemetry.track(com.alondra1.app.data.telemetry.Telemetry.Event.Launched(first = false)) // only with usage statistics on
+        // Crashes (analytics spec §4 app quality): the last run's is counted now; this run's leaves a marker, then the
+        // system's own handler runs as before.
+        container.telemetry.recordPreviousCrash()
+        val system = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            container.telemetry.crashing()
+            system?.uncaughtException(thread, error)
+        }
         // Resume background sync after an app update or reboot, only if the user turned it on.
         container.cloud?.let { if (it.session.state.value.syncEnabled) it.onSyncConfigured(true) }
         // Attachments follow the space's plan, with or without Cloud Sync: asked again when the account or space changes.
