@@ -52,7 +52,9 @@ object SharedLists {
     }
 
     /** A comment on a shared task: text only (§3.4, §3.9). Author is "you", an email, a redacted email or "former member". */
-    data class Comment(val id: String, val kind: CommentKind, val body: String, val author: String, val mine: Boolean, val createdAt: String)
+    data class Comment(val id: String, val kind: CommentKind, val body: String, val author: String, val mine: Boolean, val createdAt: String,
+        /** Written on this device and not yet sent (offline). */
+        val pending: Boolean = false)
     data class Invite(val id: String, val email: String, val role: Role, val expiresAt: String)
     data class Person(val label: String, val completed: Int, val total: Int, val userId: String = "")
     data class Progress(val completed: Int, val total: Int, val people: List<Person>)

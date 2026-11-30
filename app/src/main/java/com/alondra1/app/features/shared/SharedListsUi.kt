@@ -55,13 +55,14 @@ import com.alondra1.app.domain.SharedLists
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 
-// Shared lists on Android (shared lists spec V2.1 §3.7, first version): a section in Lists (no new tab), a sheet per
-// list, New shared list and Join with a code. Online only; the server decides every permission.
+// Shared lists on Android (shared lists spec V2.1 §3.7): a section in Lists (no new tab), a sheet per list, New shared
+// list and Join with a code. The server decides every permission. This device keeps a copy per account (§3.5,
+// SharedListsRepository): it opens offline, and ticks, new tasks and comments made offline are sent later.
 
 private fun messageOf(e: Throwable): String = when {
-    e is ApiException && e.isNetwork -> "Shared lists need a connection. Try again when you're online."
+    e is ApiException && e.isNetwork -> "This needs a connection. Try again when you're online."
     e is ApiException -> e.message ?: "Something went wrong. Try again."
-    e is java.io.IOException -> "Shared lists need a connection. Try again when you're online."
+    e is java.io.IOException -> "This needs a connection. Try again when you're online."
     else -> "Something went wrong. Try again."
 }
 
@@ -76,6 +77,7 @@ fun SharedListsSection(repo: SharedListsRepository?, signedIn: Boolean, onSignIn
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(signedIn, reload) {
         if (repo == null || !signedIn) { lists = emptyList(); return@LaunchedEffect }
+        lists = repo.cachedLists() // this device's copy first
         try { lists = repo.lists(); error = null } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { error = messageOf(e) }
     }
     Column(Modifier.fillMaxWidth().testTag("sharedLists")) {
@@ -212,24 +214,35 @@ private fun SharedListSheet(repo: SharedListsRepository, initial: SharedLists.Sh
     var openTask by remember { mutableStateOf<String?>(null) }
     var thread by remember { mutableStateOf<String?>(null) }
     var comments by remember { mutableStateOf<List<SharedLists.Comment>>(emptyList()) }
+    var pendingIds by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var syncedAt by remember { mutableStateOf("") }
+    var waiting by remember { mutableIntStateOf(0) }
+    var notices by remember { mutableStateOf<List<String>>(emptyList()) }
+    var offline by remember { mutableStateOf(false) }
 
     LaunchedEffect(reload) {
+        fun show(c: com.alondra1.app.data.repository.SharedListCopy) {
+            detail = c.detail; tasks = c.tasks; progress = c.progress; invites = c.invites; pendingIds = c.pendingTaskIds; syncedAt = c.syncedAt
+        }
         try {
-            val d = repo.detail(initial.id)
-            detail = d
-            tasks = repo.tasks(initial.id)
-            progress = repo.progress(initial.id)
-            invites = if (d.list.role == SharedLists.Role.OWNER) repo.invites(initial.id) else emptyList()
+            repo.cached(initial.id)?.let(::show) // this device's copy first (also offline)
+            val copy = repo.refresh(initial.id)
+            if (copy == null) { onDismiss(); return@LaunchedEffect } // no longer available: removed from this device
+            show(copy)
+            val d = copy.detail
             val seesAll = SharedLists.seesAll(d.list, progress)
             if (thread == null && seesAll) thread = progress?.people.orEmpty().firstOrNull { it.label != "you" }?.userId?.takeIf { it.isNotEmpty() }
             val opened = tasks.firstOrNull { it.id == openTask }
             if (opened == null) openTask = null
-            comments = if (opened != null && SharedLists.hasThread(d.list, opened, seesAll, thread))
-                repo.comments(initial.id, opened.id, if (d.list.mode == SharedLists.Mode.INDIVIDUAL && seesAll) thread else null) else emptyList()
+            val forUser = if (d.list.mode == SharedLists.Mode.INDIVIDUAL && seesAll) thread.orEmpty() else ""
+            comments = if (opened != null && SharedLists.hasThread(d.list, opened, seesAll, thread)) {
+                repo.cachedThread(initial.id, opened.id, forUser)?.let { comments = it }
+                repo.refreshThread(initial.id, opened.id, forUser)
+            } else emptyList()
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
-            if (e is ApiException && e.status == 404) { onDismiss(); return@LaunchedEffect }
             error = messageOf(e)
         }
+        waiting = repo.pending(); notices = repo.notices(); offline = repo.offline
     }
     fun act(done: String? = null, block: suspend () -> Unit) = scope.launch {
         error = null; notice = null
@@ -260,6 +273,17 @@ private fun SharedListSheet(repo: SharedListsRepository, initial: SharedLists.Sh
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 4.dp)) }
             notice?.let { Text(it, modifier = Modifier.padding(top = 4.dp)) }
+            if (offline || waiting > 0) {
+                val when_ = runCatching { java.time.Instant.parse(syncedAt).atZone(java.time.ZoneId.systemDefault())
+                    .format(java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT)) }.getOrNull()
+                Text((if (offline) "Offline. Showing this device's copy${when_?.let { " from $it" } ?: ""}. " else "") +
+                    (if (waiting > 0) "$waiting ${if (waiting == 1) "change waits" else "changes wait"} to be sent" + (if (offline) "; they are sent when you're back online." else ".") else ""),
+                    style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp).testTag("sharedSyncStatus"))
+            }
+            if (notices.isNotEmpty()) {
+                notices.forEach { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp)) }
+                TextButton(onClick = { scope.launch { repo.dismissNotices(); notices = emptyList() } }) { Text("Dismiss") }
+            }
 
             if (SharedLists.canEdit(list.role)) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
@@ -310,7 +334,8 @@ private fun SharedListSheet(repo: SharedListsRepository, initial: SharedLists.Sh
                     Column(Modifier.weight(1f)) {
                         Text(t.title + who, textDecoration = if (done) TextDecoration.LineThrough else null)
                         val meta = listOfNotNull(t.dueDate?.let { "Due $it" }, t.recurrence?.let { Recurrence.describe(it) },
-                            t.commentCount.takeIf { it > 0 }?.let { "$it ${if (it == 1) "comment" else "comments"}" }, t.reopenReason?.let { "Reopened: $it" })
+                            t.commentCount.takeIf { it > 0 }?.let { "$it ${if (it == 1) "comment" else "comments"}" }, t.reopenReason?.let { "Reopened: $it" },
+                            "Waiting to sync".takeIf { t.id in pendingIds })
                         if (meta.isNotEmpty()) Text(meta.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     TextButton(onClick = { openTask = if (openTask == t.id) null else t.id; reload++ }, modifier = Modifier.testTag("sharedDetails:${t.title}")) {
@@ -359,6 +384,8 @@ private fun SharedListSheet(repo: SharedListsRepository, initial: SharedLists.Sh
                 }
             }
 
+            Text("This list is kept on this device, so you can read it and tick tasks offline. If you lose access, the copy is removed the next time this device is online; a device that stays offline keeps its copy until then. Logging out removes it.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 12.dp))
             Row(Modifier.padding(vertical = 16.dp)) {
                 if (list.role == SharedLists.Role.OWNER)
                     OutlinedButton(onClick = { confirm = "Delete “${list.name}” for everyone? This can't be undone." to suspend { repo.delete(list.id); onDismiss() } }) { Text("Delete shared list") }
@@ -424,11 +451,11 @@ internal fun SharedTaskDetail(
                 Column(Modifier.weight(1f)) {
                     val time = runCatching { java.time.OffsetDateTime.parse(c.createdAt).atZoneSameInstant(java.time.ZoneId.systemDefault())
                         .format(java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT)) }.getOrDefault("")
-                    Text(listOf(if (c.mine) "You" else c.author, time, c.kind.label).filter { it.isNotEmpty() }.joinToString(" · "),
+                    Text(listOf(if (c.mine) "You" else c.author, if (c.pending) "Waiting to send" else time, c.kind.label).filter { it.isNotEmpty() }.joinToString(" · "),
                         style = MaterialTheme.typography.labelSmall, color = muted)
                     Text(c.body, style = MaterialTheme.typography.bodyMedium)
                 }
-                if (c.mine || list.role == SharedLists.Role.OWNER) TextButton(onClick = { act(null) { repo.deleteComment(list.id, t.id, c.id) } }) { Text("Delete") }
+                if (!c.pending && (c.mine || list.role == SharedLists.Role.OWNER)) TextButton(onClick = { act(null) { repo.deleteComment(list.id, t.id, c.id) } }) { Text("Delete") }
             }
         }
         if (!SharedLists.canComment(list)) return@Column

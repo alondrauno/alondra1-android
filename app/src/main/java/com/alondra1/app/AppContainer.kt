@@ -40,6 +40,8 @@ class AppContainer(
     /** Optional usage statistics (off unless the person turns them on); in memory and never sent in tests. */
     val telemetry: com.alondra1.app.data.telemetry.Telemetry = com.alondra1.app.data.telemetry.Telemetry(
         com.alondra1.app.data.telemetry.MemoryTelemetryStore(), null, "test", null),
+    /** This device's copies of shared lists (an encrypted file per account in the app; in memory in tests). */
+    sharedListsCache: com.alondra1.app.data.repository.SharedListsCache = com.alondra1.app.data.repository.MemorySharedListsCache(),
 ) {
     class Cloud(val session: SessionStore, val api: ApiClient, val account: AccountRepository, val engine: SyncEngine, val onSyncConfigured: (Boolean) -> Unit)
 
@@ -54,7 +56,7 @@ class AppContainer(
     /** Plan for me; null without a cloud account. */
     val planning = cloud?.let { com.alondra1.app.data.repository.PlanningRepository(it.api, it.session, it.account) }
     /** Shared lists (shared lists spec V2.1 §3): online, outside every space. */
-    val sharedLists = cloud?.let { com.alondra1.app.data.repository.SharedListsRepository(it.api, it.session) }
+    val sharedLists = cloud?.let { com.alondra1.app.data.repository.SharedListsRepository(it.api, it.session, sharedListsCache) }
     val backgrounds = com.alondra1.app.data.settings.BackgroundStore(backgroundsDir)
     val taskFiles = com.alondra1.app.data.repository.TaskFiles(db, taskFilesDir, time)
 
@@ -106,7 +108,8 @@ class AppContainer(
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO),
                 signedIn = { session.state.value.signedIn })
             return AppContainer(db = db, time = time, reminders = reminders, settings = SettingsRepository(context), changes = recorder, cloud = cloud,
-                assetsDir = assetsDir, endpoints = endpoints, backgroundsDir = backgroundsDir, taskFilesDir = taskFilesDir, telemetry = telemetry)
+                assetsDir = assetsDir, endpoints = endpoints, backgroundsDir = backgroundsDir, taskFilesDir = taskFilesDir, telemetry = telemetry,
+                sharedListsCache = com.alondra1.app.data.repository.EncryptedFileSharedListsCache(context))
         }
     }
 }

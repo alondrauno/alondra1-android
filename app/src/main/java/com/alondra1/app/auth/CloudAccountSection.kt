@@ -53,6 +53,7 @@ fun CloudAccountSection(container: AppContainer) {
     var space by remember { mutableStateOf<Space?>(null) }
     var preview by remember { mutableStateOf<MergePreview?>(null) }
     var confirmLogout by remember { mutableStateOf(false) }
+    val sharedLists = com.alondra1.app.ui.LocalContainer.current.sharedLists
     var busy by remember { mutableStateOf(false) }
     val fmt = remember { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT) }
 
@@ -186,7 +187,11 @@ fun CloudAccountSection(container: AppContainer) {
             onDismissRequest = { confirmLogout = false },
             title = { Text("Log out?") },
             text = { Text("Cloud Sync stops on this device. Your tasks, notes and events stay here.") },
-            confirmButton = { TextButton(onClick = { confirmLogout = false; scope.launch { cloud.onSyncConfigured(false); cloud.account.logout() } }) { Text("Log out") } },
+            confirmButton = { TextButton(onClick = { confirmLogout = false; scope.launch {
+                cloud.onSyncConfigured(false)
+                sharedLists?.forgetThisDevice() // shared lists belong to other people too: this device's copy goes
+                cloud.account.logout()
+            } }) { Text("Log out") } },
             dismissButton = { TextButton(onClick = { confirmLogout = false }) { Text("Cancel") } },
         )
     }
