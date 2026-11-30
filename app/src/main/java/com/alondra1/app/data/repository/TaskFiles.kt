@@ -141,6 +141,8 @@ class TaskFiles(private val db: AppDatabase, val directory: File, private val ti
     companion object {
         @Volatile var limitBytes: Long = TaskAttachments.DEFAULT_MAX_BYTES
         @Volatile var limitPerTask: Int = TaskAttachments.DEFAULT_MAX_PER_TASK
+        /** What the open space's plan allows (SyncEngine.refreshAttachmentAccess). */
+        val access = kotlinx.coroutines.flow.MutableStateFlow(com.alondra1.app.domain.AttachmentAccess.LOCAL)
 
         private val MEDIA_TYPE = Regex("^[a-z0-9.+-]{1,50}/[a-z0-9.+-]{1,100}$")
 

@@ -104,6 +104,31 @@ class AppFlowsTest {
         rule.onNodeWithTag("addAttachment").assertIsDisplayed()
     }
 
+    @Test fun aPlanWithoutAttachmentsOffersNoWayToAddOneButKeepsExistingFilesOpenable() {
+        // AL1-SPEC-0014 T18 / shared lists spec V2.1 §3.9: the space's plan has no attachments (recovery keeps files).
+        com.alondra1.app.data.repository.TaskFiles.access.value = com.alondra1.app.domain.AttachmentAccess.RECOVERY
+        try {
+            runBlocking {
+                val a = container.taskFiles.store("%PDF-1.7 x".byteInputStream(), "Ticket.pdf", null)
+                container.todo.addTask("Trip", view = com.alondra1.app.domain.SmartView.MY_DAY, attachments = listOf(a))
+            }
+            waitFor("task:Trip")
+            rule.onNodeWithTag("task:Trip").performClick()
+            waitFor("attachment:Ticket.pdf")
+            waitFor("attachmentsPlanNote")
+            assertTrue(rule.onAllNodes(androidx.compose.ui.test.hasTestTag("addAttachment")).fetchSemanticsNodes().isEmpty())
+            rule.onNodeWithContentDescription("Back").performClick()
+            startComposer()
+            rule.onNodeWithTag("quickAdd").performTextInput("Pack")
+            assertTrue(rule.onAllNodes(androidx.compose.ui.test.hasTestTag("composerAttach")).fetchSemanticsNodes().isEmpty())
+            // Control: with a plan that has attachments the same composer offers them.
+            com.alondra1.app.data.repository.TaskFiles.access.value = com.alondra1.app.domain.AttachmentAccess.AVAILABLE
+            waitFor("composerAttach")
+        } finally {
+            com.alondra1.app.data.repository.TaskFiles.access.value = com.alondra1.app.domain.AttachmentAccess.LOCAL
+        }
+    }
+
     private fun startComposer() {
         waitFor("composer")
         rule.onNodeWithTag("composer").performClick()

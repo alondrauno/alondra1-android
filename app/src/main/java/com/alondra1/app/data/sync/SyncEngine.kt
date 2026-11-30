@@ -297,9 +297,25 @@ class SyncEngine(
         return syncNow()
     }
 
+    /**
+     * What the signed-in space's plan allows for attachments, also without Cloud Sync (a Free space cannot sync, and
+     * its tasks must not offer files the server would refuse). Called when the account or the space changes.
+     */
+    suspend fun refreshAttachmentAccess() {
+        val s = session.state.value
+        val tenant = s.tenantId
+        if (!api.configured || !s.signedIn || tenant == null) {
+            com.alondra1.app.data.repository.TaskFiles.access.value = com.alondra1.app.domain.AttachmentAccess.LOCAL
+            return
+        }
+        com.alondra1.app.data.repository.TaskFiles.access.value = com.alondra1.app.domain.AttachmentAccess.AVAILABLE // until the server answers
+        refreshTaskFileLimits(tenant)
+    }
+
     /** The server's attachment limits, so the app refuses a file before the user waits for a transfer. */
     private suspend fun refreshTaskFileLimits(tenantId: String) {
         val limits = runCatching { api.call("GET", "/v1/task-files/limits", null, tenantId) }.getOrNull() ?: return
+        com.alondra1.app.domain.AttachmentAccess.parse(limits["attachments"]?.jsonPrimitive?.contentOrNull)?.let { com.alondra1.app.data.repository.TaskFiles.access.value = it }
         limits["max_file_bytes"]?.jsonPrimitive?.longOrNull?.takeIf { it > 0 }?.let { com.alondra1.app.data.repository.TaskFiles.limitBytes = it }
         limits["max_per_task"]?.jsonPrimitive?.intOrNull?.takeIf { it > 0 }?.let { com.alondra1.app.data.repository.TaskFiles.limitPerTask = it }
     }

@@ -45,6 +45,7 @@ class SyncEngineTest {
     private val requests = Collections.synchronizedList(mutableListOf<String>())
     private val uploaded = Collections.synchronizedMap(mutableMapOf<String, ByteArray>())
     @Volatile private var fileUploadStatus = 201
+    @Volatile private var limitsAttachments = "available"
     private lateinit var session: SessionStore
     private lateinit var engine: SyncEngine
     private lateinit var c: AppContainer
@@ -72,7 +73,7 @@ class SyncEngineTest {
                 val path = request.path.orEmpty()
                 requests += request.method + " " + path
                 return when {
-                    path.startsWith("/v1/task-files/limits") -> json("""{"max_file_bytes":1048576,"max_per_task":4,"quota_bytes":0,"space_used_bytes":0}""")
+                    path.startsWith("/v1/task-files/limits") -> json("""{"max_file_bytes":1048576,"max_per_task":4,"quota_bytes":0,"space_used_bytes":0,"attachments":"$limitsAttachments"}""")
                     path.startsWith("/v1/task-files/") && request.method == "PUT" -> {
                         uploaded[path.removePrefix("/v1/task-files/")] = request.body.readByteArray()
                         if (fileUploadStatus == 201) json("""{"id":"x","mime_type":"application/pdf","bytes":1,"created_at":"2026-11-23T10:00:00Z"}""", 201)
@@ -105,7 +106,10 @@ class SyncEngineTest {
         })
     }
 
-    @After fun tearDown() { server.shutdown() }
+    @After fun tearDown() {
+        server.shutdown()
+        com.alondra1.app.data.repository.TaskFiles.access.value = com.alondra1.app.domain.AttachmentAccess.LOCAL
+    }
 
     private fun listRecord(id: String, version: Int, isDefault: Boolean) =
         """{"resource_type":"list","action":"upsert","resource_id":"$id","record":{"id":"$id","version":$version,"schema_version":1,"updated_at":"2026-11-20T00:00:00Z","list":{"id":"$id","name":"Tasks","isDefault":$isDefault,"position":0,"createdUtc":"2026-11-01T00:00:00Z"}}}"""
@@ -325,6 +329,21 @@ class SyncEngineTest {
         assertEquals(SyncState.ERROR_PERMANENT, engine.syncNow().state)
         assertTrue("sync turns off, data stays", !session.state.value.syncEnabled)
         assertNotNull(c.db.tasks().all().singleOrNull { it.title == "Made after the plan ended" })
+    }
+
+    @Test fun aSpaceWithoutSyncStillLearnsWhetherItsPlanHasAttachments() = runBlocking<Unit> {
+        // AL1-SPEC-0014 T18: a Free space cannot sync, so the app asks for the limits when the space is chosen.
+        session.setSync(tenant, false)
+        limitsAttachments = "unavailable"
+        engine.refreshAttachmentAccess()
+        assertEquals(com.alondra1.app.domain.AttachmentAccess.UNAVAILABLE, com.alondra1.app.data.repository.TaskFiles.access.value)
+        assertTrue(requests.any { it.startsWith("GET /v1/task-files/limits") })
+        limitsAttachments = "recovery"
+        engine.refreshAttachmentAccess()
+        assertEquals(com.alondra1.app.domain.AttachmentAccess.RECOVERY, com.alondra1.app.data.repository.TaskFiles.access.value)
+        session.setSync(null, false)
+        engine.refreshAttachmentAccess()
+        assertEquals("no space chosen: files stay on this device", com.alondra1.app.domain.AttachmentAccess.LOCAL, com.alondra1.app.data.repository.TaskFiles.access.value)
     }
 
     @Test fun offlineIsAStateNotAnError() = runBlocking<Unit> {

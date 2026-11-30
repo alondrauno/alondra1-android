@@ -124,6 +124,7 @@ fun AttachmentsSection(taskId: String, attachmentsJson: String, modifier: Modifi
     val session = remember(container) { container.cloud?.session?.state ?: kotlinx.coroutines.flow.MutableStateFlow(null) }
     val sessionState by session.collectAsStateWithLifecycle()
     val cloudOn = sessionState?.let { it.signedIn && it.syncEnabled } == true
+    val access by com.alondra1.app.data.repository.TaskFiles.access.collectAsStateWithLifecycle()
 
     fun act(a: TaskAttachment, share: Boolean) {
         scope.launch {
@@ -137,12 +138,16 @@ fun AttachmentsSection(taskId: String, attachmentsJson: String, modifier: Modifi
     Column(modifier.fillMaxWidth().testTag("attachments"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text("Attachments", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).semantics { this.contentDescription = "Attachments, ${attachments.size}" })
-            TextButton(onClick = pick, enabled = attachments.size < container.taskFiles.maxPerTask, modifier = Modifier.testTag("addAttachment")) {
+            if (access.canAdd) TextButton(onClick = pick, enabled = attachments.size < container.taskFiles.maxPerTask, modifier = Modifier.testTag("addAttachment")) {
                 Icon(Icons.Outlined.AttachFile, contentDescription = null, modifier = Modifier.size(18.dp))
                 Text("  Add attachment")
             }
         }
-        if (attachments.isEmpty()) {
+        // A plan without attachments: no way to add, a neutral note; files already there stay openable (recovery).
+        if (!access.canAdd) {
+            Text(com.alondra1.app.domain.AttachmentAccess.PLAN_NOTE, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("attachmentsPlanNote"))
+        } else if (attachments.isEmpty()) {
             Text(
                 if (cloudOn) "Attach files from your device. They sync to your other devices."
                 else "Attach files from your device. Without Cloud Sync they stay on this device only and are not backed up.",

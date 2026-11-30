@@ -47,6 +47,28 @@ enum class AttachmentState {
     FAILED,
 }
 
+/**
+ * What the open space's plan allows for task attachments (shared lists spec V2.1 §3.9; the server decides and refuses
+ * uploads either way, this only shapes the UI). LOCAL: no account or no space chosen, files stay on this device.
+ */
+enum class AttachmentAccess {
+    LOCAL, AVAILABLE, RECOVERY, UNAVAILABLE;
+
+    val canAdd: Boolean get() = this == LOCAL || this == AVAILABLE
+
+    companion object {
+        /** Shown where files would be added when the plan has none (the same words as the Web app). */
+        const val PLAN_NOTE = "Attachments are part of Personal and Friends & Family. Your tasks and lists are not affected."
+
+        fun parse(value: String?): AttachmentAccess? = when (value) {
+            "available" -> AVAILABLE
+            "recovery" -> RECOVERY
+            "unavailable" -> UNAVAILABLE
+            else -> null
+        }
+    }
+}
+
 object TaskAttachments {
     /** Defaults until the server's limits (GET /v1/task-files/limits) are known; product decision in the spec §7.3. */
     const val DEFAULT_MAX_PER_TASK = 10

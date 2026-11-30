@@ -2,6 +2,8 @@ package com.alondra1.app
 
 import android.app.Application
 import com.alondra1.app.data.notifications.Notifications
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 open class Alondra1App : Application() {
@@ -14,6 +16,14 @@ open class Alondra1App : Application() {
         Notifications.createChannels(this)
         // Resume background sync after an app update or reboot, only if the user turned it on.
         container.cloud?.let { if (it.session.state.value.syncEnabled) it.onSyncConfigured(true) }
+        // Attachments follow the space's plan, with or without Cloud Sync: asked again when the account or space changes.
+        container.cloud?.let { cloud ->
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                cloud.session.state.map { it.signedIn to it.tenantId }.distinctUntilChanged().collect {
+                    runCatching { cloud.engine.refreshAttachmentAccess() }
+                }
+            }
+        }
         // Notes in Trash longer than 30 days are deleted for good (Notes spec §7).
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             runCatching { container.notes.purgeTrash() }

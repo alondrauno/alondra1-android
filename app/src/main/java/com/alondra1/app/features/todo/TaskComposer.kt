@@ -1,5 +1,6 @@
 package com.alondra1.app.features.todo
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -105,6 +106,7 @@ fun TaskComposer(
     val focus = remember { FocusRequester() }
     val today = LocalDate.now()
     val attach = rememberAttachmentPicker({ staged.size }) { staged += it }
+    val canAttach = com.alondra1.app.data.repository.TaskFiles.access.collectAsStateWithLifecycle().value.canAdd
 
     fun reset() { text = ""; due = null; important = false; listId = null; staged.clear(); error = null }
     fun submit() {
@@ -195,7 +197,7 @@ fun TaskComposer(
                                 tint = if (important) LocalExtra.current.star else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    ComposerAction("Attach files") { IconButton(onClick = attach, modifier = Modifier.testTag("composerAttach")) { Icon(Icons.Outlined.AttachFile, contentDescription = "Attach files") } }
+                    if (canAttach) ComposerAction("Attach files") { IconButton(onClick = attach, modifier = Modifier.testTag("composerAttach")) { Icon(Icons.Outlined.AttachFile, contentDescription = "Attach files") } }
                     Spacer(Modifier.weight(1f))
                     IconButton(onClick = { expanded = false }) { Icon(Icons.Filled.Close, contentDescription = "Close the composer") }
                     Button(onClick = { submit() }, enabled = text.isNotBlank(), modifier = Modifier.testTag("quickAddButton")) { Text("Add task") }

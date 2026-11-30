@@ -253,17 +253,21 @@ private fun TaskDetailBody(viewModel: TaskDetailViewModel, task: TaskEntity, lis
         // Steps: ordered, checkable, never nested tasks (contract subtasks).
         Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
             Column {
+                // With a large font the step's buttons go under its title (beside it, "Sunscreen" broke inside the word).
+                val largeFont = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
                 steps.forEachIndexed { index, step ->
+                    val actions: @Composable () -> Unit = {
+                        Row {
+                            if (index > 0) IconButton(onClick = { viewModel.moveStep(step.id, -1) }) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Move step up") }
+                            IconButton(onClick = { viewModel.deleteStep(step.id) }) { Icon(Icons.Filled.Close, contentDescription = "Delete step ${step.title}") }
+                        }
+                    }
                     ListItem(
                         leadingContent = { Checkbox(checked = step.completed, onCheckedChange = { viewModel.toggleStep(step.id) },
                             modifier = Modifier.semantics { contentDescription = "Complete step ${step.title}" }) },
                         headlineContent = { Text(step.title, color = if (step.completed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface) },
-                        trailingContent = {
-                            Row {
-                                if (index > 0) IconButton(onClick = { viewModel.moveStep(step.id, -1) }) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Move step up") }
-                                IconButton(onClick = { viewModel.deleteStep(step.id) }) { Icon(Icons.Filled.Close, contentDescription = "Delete step ${step.title}") }
-                            }
-                        },
+                        supportingContent = if (largeFont) actions else null,
+                        trailingContent = if (largeFont) null else actions,
                         modifier = Modifier.testTag("step"),
                     )
                     HorizontalDivider()
