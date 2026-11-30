@@ -211,6 +211,7 @@ fun syncLabel(state: SyncState, enabled: Boolean): String = when {
 
 @Composable
 private fun SignInDialog(account: AccountRepository, onDone: () -> Unit) {
+    val telemetry = com.alondra1.app.ui.LocalContainer.current.telemetry
     val scope = rememberCoroutineScope()
     var email by rememberSaveable { mutableStateOf("") }
     var code by rememberSaveable { mutableStateOf("") }
@@ -240,8 +241,13 @@ private fun SignInDialog(account: AccountRepository, onDone: () -> Unit) {
                     busy = true
                     error = null
                     try {
-                        if (challenge == null) challenge = account.start(email)
-                        else { account.verify(email, challenge!!, code, Build.MODEL ?: "Android"); onDone() }
+                        if (challenge == null) { challenge = account.start(email); telemetry.track(com.alondra1.app.data.telemetry.Telemetry.Event.RegistrationStarted) }
+                        else {
+                            val created = account.verify(email, challenge!!, code, Build.MODEL ?: "Android")
+                            // The explicit conversion (analytics spec §3.3), recorded signed in: links this installation.
+                            telemetry.track(com.alondra1.app.data.telemetry.Telemetry.Event.RegistrationDone(created))
+                            onDone()
+                        }
                     } catch (e: ApiException) {
                         error = if (e.isNetwork) "No connection. You can keep using Alondra1 locally." else e.message
                     } finally {

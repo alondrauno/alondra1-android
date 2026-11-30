@@ -39,7 +39,7 @@ class TelemetryTransportTest {
 
     @Test fun guestsSendWithoutATokenAccountsWithTheirs() = runBlocking {
         server.enqueue(ok())
-        assertEquals(Telemetry.Outcome.Accepted, transport.send(buildJsonObject { put("events", "x") }))
+        assertEquals(Telemetry.Outcome.Accepted, transport.send(buildJsonObject { put("events", "x") }, asAccount = false))
         val guest = server.takeRequest()
         assertEquals("/v1/telemetry/events", guest.path)
         assertNull(guest.getHeader("Authorization"))
@@ -49,17 +49,21 @@ class TelemetryTransportTest {
             put("user", buildJsonObject { put("id", "u1"); put("email", "maya@example.com") })
         })
         server.enqueue(ok())
-        transport.send(buildJsonObject { put("events", "x") })
+        transport.send(buildJsonObject { put("events", "x") }, asAccount = true)
         assertEquals("Bearer token", server.takeRequest().getHeader("Authorization"))
+        // Events recorded as a guest go without the token even now that an account is signed in.
+        server.enqueue(ok())
+        transport.send(buildJsonObject { put("events", "x") }, asAccount = false)
+        assertNull(server.takeRequest().getHeader("Authorization"))
     }
 
     @Test fun refusalsAndOutages() = runBlocking {
         server.enqueue(MockResponse().setResponseCode(400).setBody("""{"error":{"code":"INVALID_BATCH","message":"x"}}"""))
-        assertEquals(Telemetry.Outcome.Invalid, transport.send(buildJsonObject {}))
+        assertEquals(Telemetry.Outcome.Invalid, transport.send(buildJsonObject {}, asAccount = false))
         server.enqueue(MockResponse().setResponseCode(429).setBody("""{"error":{"code":"RATE_LIMITED","message":"x"}}"""))
-        assertEquals(Telemetry.Outcome.Retry(60), transport.send(buildJsonObject {}))
+        assertEquals(Telemetry.Outcome.Retry(60), transport.send(buildJsonObject {}, asAccount = false))
         server.enqueue(MockResponse().setResponseCode(503))
-        assertTrue(transport.send(buildJsonObject {}) is Telemetry.Outcome.Retry)
+        assertTrue(transport.send(buildJsonObject {}, asAccount = false) is Telemetry.Outcome.Retry)
     }
 
     @Test fun endToEndThroughTheQueue() = runBlocking {

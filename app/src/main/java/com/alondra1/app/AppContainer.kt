@@ -103,7 +103,8 @@ class AppContainer(
             }
             val telemetry = com.alondra1.app.data.telemetry.Telemetry(com.alondra1.app.data.telemetry.PrefsTelemetryStore(context),
                 com.alondra1.app.data.telemetry.ApiTelemetryTransport(api, session), com.alondra1.app.BuildConfig.VERSION_NAME,
-                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO))
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO),
+                signedIn = { session.state.value.signedIn })
             return AppContainer(db = db, time = time, reminders = reminders, settings = SettingsRepository(context), changes = recorder, cloud = cloud,
                 assetsDir = assetsDir, endpoints = endpoints, backgroundsDir = backgroundsDir, taskFilesDir = taskFilesDir, telemetry = telemetry)
         }

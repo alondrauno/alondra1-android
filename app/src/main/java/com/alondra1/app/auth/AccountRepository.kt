@@ -47,12 +47,14 @@ class AccountRepository(private val api: ApiClient, private val session: Session
     suspend fun start(email: String): String =
         api.anonymous("POST", "/v1/auth/email/start", buildJsonObject { put("email", email.trim()) })["challenge_id"]!!.jsonPrimitive.content
 
-    suspend fun verify(email: String, challengeId: String, code: String, deviceName: String) {
+    /** Signs in; true when this created the account (the server says so), false for an existing one. */
+    suspend fun verify(email: String, challengeId: String, code: String, deviceName: String): Boolean {
         val out = api.anonymous("POST", "/v1/auth/email/verify", buildJsonObject {
             put("email", email.trim()); put("code", code.trim()); put("challenge_id", challengeId)
             putJsonObject("device") { put("name", deviceName); put("platform", "android") }
         })
         session.saveTokens(out)
+        return (out["created"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "true"
     }
 
     suspend fun spaces(): List<Space> = (api.call("GET", "/v1/tenants")["tenants"] as? JsonArray).orEmpty().map {

@@ -21,11 +21,13 @@ class TelemetryTest {
     private var clock = Instant.parse("2026-11-30T09:00:00Z")
     private val store = MemoryTelemetryStore()
     private val sent = mutableListOf<JsonObject>()
+    private val asAccount = mutableListOf<Boolean>()
     private var answer: Outcome = Outcome.Accepted
+    private var signedIn = false
     private val transport = object : Telemetry.Transport {
-        override suspend fun send(body: JsonObject): Outcome { sent += body; return answer }
+        override suspend fun send(body: JsonObject, asAccount: Boolean): Outcome { sent += body; this@TelemetryTest.asAccount += asAccount; return answer }
     }
-    private fun telemetry() = Telemetry(store, transport, "0.1.0-dev (42)", null) { clock }
+    private fun telemetry() = Telemetry(store, transport, "0.1.0-dev (42)", null, { clock }, { signedIn })
     private fun names(t: Telemetry) = t.pending().map { it["event_name"]!!.jsonPrimitive.content }
 
     @Test fun offByDefaultNothingIsQueuedOrKept() {
@@ -101,6 +103,33 @@ class TelemetryTest {
         assertEquals(3, telemetry().pending().size)
         clock = clock.plus(Duration.ofDays(8))
         assertTrue(telemetry().pending().isEmpty())
+    }
+
+    @Test fun beforeSigningInStaysAGuestsAndTheSignInGoesWithTheAccount() = runBlocking {
+        // Analytics spec §3.2, §3.3: queued as a guest, sent without the account even after signing in.
+        val t = telemetry()
+        t.setEnabled(true)
+        t.track(Event.TaskCreated("myday"))
+        t.track(Event.RegistrationStarted)
+        signedIn = true
+        t.track(Event.RegistrationDone(newAccount = false))
+        t.flush()
+        assertEquals(listOf(false, true), asAccount)
+        val names = sent.map { b -> b["events"]!!.jsonArray.map { it.jsonObject["event_name"]!!.jsonPrimitive.content } }
+        assertEquals(listOf("session_started", "telemetry_enabled", "app_launched", "task_created", "registration_start"), names[0])
+        assertEquals(listOf("registration_done"), names[1])
+        assertEquals("existing_account", sent[1]["events"]!!.jsonArray[0].jsonObject["properties"]!!.jsonObject["kind"]!!.jsonPrimitive.content)
+        assertTrue("the local flag is never sent", sent.none { it.toString().contains("\"_account\"") })
+    }
+
+    @Test fun signedInEventsAreDroppedAfterSigningOutNotRelabelled() = runBlocking {
+        signedIn = true
+        val t = telemetry()
+        t.setEnabled(true)
+        signedIn = false
+        t.flush()
+        assertTrue(sent.isEmpty())
+        assertTrue(t.pending().isEmpty())
     }
 
     @Test fun theViewOfANewTask() {

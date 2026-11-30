@@ -23,12 +23,12 @@ class MemoryTelemetryStore : Telemetry.Store {
 }
 
 /**
- * POST /v1/telemetry/events: with the account's token when signed in (the server derives the account key; an invalid
- * session is refused, never counted as a guest), without one for a guest.
+ * POST /v1/telemetry/events: events recorded signed in with the account's token (the server derives the account key; an
+ * invalid session is refused, never counted as a guest); events recorded as a guest without one, even when signed in now.
  */
 class ApiTelemetryTransport(private val api: ApiClient, private val session: SessionStore) : Telemetry.Transport {
-    override suspend fun send(body: JsonObject): Telemetry.Outcome = try {
-        if (session.state.value.signedIn) api.call("POST", "/v1/telemetry/events", body) else api.anonymous("POST", "/v1/telemetry/events", body)
+    override suspend fun send(body: JsonObject, asAccount: Boolean): Telemetry.Outcome = try {
+        if (asAccount) api.call("POST", "/v1/telemetry/events", body) else api.anonymous("POST", "/v1/telemetry/events", body)
         Telemetry.Outcome.Accepted
     } catch (e: ApiException) {
         when (e.status) {

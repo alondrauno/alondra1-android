@@ -127,7 +127,10 @@ class TaskFiles(private val db: AppDatabase, val directory: File, private val ti
             db.taskFiles().delete(f.sha256)
             removed++
         }
-        directory.listFiles { file -> file.name.endsWith(".tmp") }?.forEach { it.delete() }
+        // Leftovers of interrupted copies only: a file being copied right now (an attachment added while the app starts)
+        // is younger than an hour and must not be deleted under it.
+        val staleBefore = System.currentTimeMillis() - 3_600_000
+        directory.listFiles { file -> file.name.endsWith(".tmp") && file.lastModified() < staleBefore }?.forEach { it.delete() }
         removed
     }
 

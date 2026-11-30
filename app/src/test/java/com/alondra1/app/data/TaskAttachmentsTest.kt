@@ -128,4 +128,14 @@ class TaskAttachmentsTest {
         assertNull(c.db.taskFiles().get(orphan.sha256!!))
         assertFalse(c.taskFiles.hasFile(orphan.sha256!!))
     }
+
+    @Test fun cleanupLeavesAFileBeingCopiedAndRemovesOldLeftovers() = runBlocking<Unit> {
+        // The startup cleanup ran while a copy was in progress and deleted it (found by the UI gate run).
+        c.taskFiles.directory.mkdirs()
+        val copying = java.io.File(c.taskFiles.directory, "incoming-now.tmp").apply { writeText("x") }
+        val leftover = java.io.File(c.taskFiles.directory, "incoming-old.tmp").apply { writeText("x"); setLastModified(System.currentTimeMillis() - 2 * 3_600_000) }
+        c.taskFiles.removeUnreferenced()
+        assertTrue(copying.exists())
+        assertFalse(leftover.exists())
+    }
 }

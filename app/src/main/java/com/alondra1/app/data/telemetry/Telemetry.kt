@@ -31,6 +31,8 @@ class Telemetry(
     private val version: String,
     private val scope: CoroutineScope?,
     private val now: () -> Instant = Instant::now,
+    /** Signed in now: recorded events remember it (analytics spec §3.2: before signing in stays a guest's). */
+    private val signedIn: () -> Boolean = { false },
 ) {
     /** Where the choice, the random id and the queue are kept (SharedPreferences in the app). */
     interface Store {
@@ -38,9 +40,12 @@ class Telemetry(
         fun put(key: String, value: String?)
     }
 
-    /** Sends one batch: Accepted, Invalid (refused as invalid: drop) or Retry (later, after [retryAfterSeconds]). */
+    /**
+     * Sends one batch: Accepted, Invalid (refused as invalid: drop) or Retry (later, after [retryAfterSeconds]).
+     * [asAccount]: with the account's token (events recorded signed in); otherwise without one, also when signed in now.
+     */
     interface Transport {
-        suspend fun send(body: JsonObject): Outcome
+        suspend fun send(body: JsonObject, asAccount: Boolean): Outcome
     }
 
     sealed interface Outcome {
@@ -65,6 +70,8 @@ class Telemetry(
         data class PlanResult(val result: String) : Event("magic_plan_result", mapOf("result" to result))
         data class SharedListCreated(val mode: String) : Event("shared_list_created", mapOf("mode" to mode))
         data object SharedListJoined : Event("shared_list_joined")
+        data object RegistrationStarted : Event("registration_start")
+        data class RegistrationDone(val newAccount: Boolean) : Event("registration_done", mapOf("kind" to if (newAccount) "new_account" else "existing_account"))
     }
 
     private val lock = Mutex()
@@ -120,6 +127,7 @@ class Telemetry(
             put("platform", "android")
             put("app_version", appVersion())
             if (event.props.isNotEmpty()) put("properties", JsonObject(event.props.mapValues { (_, v) -> primitive(v) }))
+            if (signedIn()) put(ACCOUNT, true) // local only, removed before sending
         }
         if (queue.size > MAX_QUEUE) queue = queue.takeLast(MAX_QUEUE).toMutableList() // the oldest go first
         save()
@@ -148,9 +156,17 @@ class Telemetry(
         val transport = transport ?: return
         lock.withLock {
             while (enabled) {
-                val batch = synchronized(this) { queue.take(BATCH) }
+                // One kind per batch: events recorded as a guest go without the account, signed-in ones with it.
+                val batch = synchronized(this) {
+                    val asAccount = queue.firstOrNull()?.containsKey(ACCOUNT) == true
+                    queue.take(BATCH).takeWhile { it.containsKey(ACCOUNT) == asAccount }
+                }
                 if (batch.isEmpty()) return
-                val outcome = runCatching { transport.send(buildJsonObject { put("events", JsonArray(batch)) }) }.getOrElse { Outcome.Retry() }
+                val asAccount = batch.first().containsKey(ACCOUNT)
+                val wire = batch.map { JsonObject(it - ACCOUNT) }
+                // Recorded signed in but signed out since: never relabelled as a guest's; dropped.
+                val outcome = if (asAccount && !signedIn()) Outcome.Invalid
+                    else runCatching { transport.send(buildJsonObject { put("events", JsonArray(wire)) }, asAccount) }.getOrElse { Outcome.Retry() }
                 when (outcome) {
                     Outcome.Accepted, Outcome.Invalid -> {
                         // Accepted, or refused as invalid: either way these events are done (never retried forever).
@@ -187,6 +203,7 @@ class Telemetry(
         const val ENABLED = "telemetry"
         const val INSTALLATION = "telemetry_installation"
         const val QUEUE = "telemetry_queue"
+        private const val ACCOUNT = "_account"
         private const val MAX_QUEUE = 1000
         private const val MAX_AGE_DAYS = 7L
         private const val BATCH = 50
