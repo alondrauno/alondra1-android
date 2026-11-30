@@ -90,6 +90,22 @@ object SharedLists {
         Mode.INDIVIDUAL -> t.myState != null
     }
 
+    private val inviteToken = Regex("^a1l_[A-Za-z0-9_-]{10,124}$")
+
+    /**
+     * The invitation code in a link that opened the app (§3.3): the Web link from the email (https://<webHost>/shared/join#…)
+     * or this build's own scheme (<scheme>://shared/join#… or ?token=…). Anything else is not an invitation.
+     */
+    fun inviteFromLink(link: String?, webHost: String, scheme: String): String? {
+        val uri = runCatching { java.net.URI(link?.trim() ?: return null) }.getOrNull() ?: return null
+        val web = uri.scheme == "https" && uri.host.equals(webHost, ignoreCase = true) && uri.path?.trimEnd('/') == "/shared/join"
+        val ours = uri.scheme.equals(scheme, ignoreCase = true) && uri.host == "shared" && uri.path?.trimEnd('/') == "/join"
+        if (!web && !ours) return null
+        val token = uri.fragment?.takeIf { it.isNotEmpty() }
+            ?: uri.query?.split('&')?.firstOrNull { it.startsWith("token=") }?.removePrefix("token=")?.takeIf { ours }
+        return token?.takeIf { inviteToken.matches(it) }
+    }
+
     /** The invitation code from the email (a1l_…), or the whole link: the code is the part after #. */
     fun tokenFrom(pasted: String): String {
         val s = pasted.trim()

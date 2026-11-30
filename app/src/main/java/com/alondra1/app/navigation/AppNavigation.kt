@@ -51,6 +51,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -219,6 +220,10 @@ private fun AppScaffold(
             restoreState = true
         }
     }
+
+    // An invitation link: the Lists screen, where Shared lists shows it.
+    val invite by com.alondra1.app.features.shared.SharedInvites.pending.collectAsState()
+    LaunchedEffect(invite) { if (invite != null && route != Routes.LISTS) go(Tab.LISTS) }
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent, // the root draws the background and picture

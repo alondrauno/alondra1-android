@@ -37,6 +37,21 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="alondra1" />
             </intent-filter>
+            <!-- Shared-list invitations (shared lists spec V2.1 §3.3): the email's Web link opens the app when it is
+                 installed (App Links, verified against https://<webHost>/.well-known/assetlinks.json), otherwise the
+                 Web page, whose "Open in the Alondra1 app" uses the app's own scheme. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${webHost}" android:path="/shared/join" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${linkScheme}" android:host="shared" android:path="/join" />
+            </intent-filter>
             <!-- Share text or pictures to Alondra1: they become a new note. -->
             <intent-filter android:label="Alondra1 note">
                 <action android:name="android.intent.action.SEND" />

@@ -35,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +67,11 @@ private fun messageOf(e: Throwable): String = when {
     else -> "Something went wrong. Try again."
 }
 
+/** An invitation code from a link that opened the app (MainActivity), waiting for Shared lists to show it. */
+object SharedInvites {
+    val pending = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+}
+
 /** The "Shared lists" part of the Lists screen. */
 @Composable
 fun SharedListsSection(repo: SharedListsRepository?, signedIn: Boolean, onSignIn: () -> Unit) {
@@ -73,7 +79,16 @@ fun SharedListsSection(repo: SharedListsRepository?, signedIn: Boolean, onSignIn
     var open by remember { mutableStateOf<SharedLists.SharedList?>(null) }
     var creating by remember { mutableStateOf(false) }
     var joining by remember { mutableStateOf(false) }
+    var invite by remember { mutableStateOf<String?>(null) }
     var reload by remember { mutableIntStateOf(0) }
+    val pendingInvite by SharedInvites.pending.collectAsState()
+    // Opened from an invitation link: the Join dialog shows it at once (signed in), or waits for signing in.
+    LaunchedEffect(pendingInvite, signedIn) {
+        val token = pendingInvite ?: return@LaunchedEffect
+        if (repo == null || !signedIn) return@LaunchedEffect
+        invite = token; joining = true
+        SharedInvites.pending.value = null
+    }
     var error by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(signedIn, reload) {
         if (repo == null || !signedIn) { lists = emptyList(); return@LaunchedEffect }
@@ -83,8 +98,9 @@ fun SharedListsSection(repo: SharedListsRepository?, signedIn: Boolean, onSignIn
     Column(Modifier.fillMaxWidth().testTag("sharedLists")) {
         com.alondra1.app.design.SectionLabel("Shared lists", modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
         if (repo == null || !signedIn) {
-            Text("Share lists with family and friends. It's free with an Alondra1 account.", style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+            Text(if (pendingInvite != null) "To join the shared list you were invited to, sign in with the email address the invitation was sent to. Joining is free."
+                else "Share lists with family and friends. It's free with an Alondra1 account.", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp).testTag("sharedSignInNote"))
             TextButton(onClick = onSignIn, modifier = Modifier.testTag("sharedSignIn")) { Text("Sign in") }
             return@Column
         }
@@ -102,7 +118,7 @@ fun SharedListsSection(repo: SharedListsRepository?, signedIn: Boolean, onSignIn
     }
     if (repo == null) return
     if (creating) NewSharedListDialog(repo, onDismiss = { creating = false }) { made -> creating = false; reload++; open = made }
-    if (joining) JoinSharedListDialog(repo, onDismiss = { joining = false }) { joined -> joining = false; reload++; open = joined }
+    if (joining) JoinSharedListDialog(repo, invite, onDismiss = { joining = false; invite = null }) { joined -> joining = false; invite = null; reload++; open = joined }
     open?.let { l -> SharedListSheet(repo, l, onDismiss = { open = null; reload++ }) }
 }
 
@@ -152,15 +168,17 @@ private fun NewSharedListDialog(repo: SharedListsRepository, onDismiss: () -> Un
 }
 
 @Composable
-private fun JoinSharedListDialog(repo: SharedListsRepository, onDismiss: () -> Unit, onJoined: (SharedLists.SharedList) -> Unit) {
+private fun JoinSharedListDialog(repo: SharedListsRepository, initial: String?, onDismiss: () -> Unit, onJoined: (SharedLists.SharedList) -> Unit) {
     val telemetry = com.alondra1.app.ui.LocalContainer.current.telemetry
     val scope = rememberCoroutineScope()
-    var code by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf(initial.orEmpty()) }
     var preview by remember { mutableStateOf<SharedLists.Preview?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     fun attempt(block: suspend () -> Unit) = scope.launch {
         try { error = null; block() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { error = messageOf(e) }
     }
+    // From an invitation link: show what it is for at once; joining stays the person's choice.
+    LaunchedEffect(initial) { if (initial != null) attempt { preview = repo.preview(initial) } }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Join a shared list") },

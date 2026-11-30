@@ -62,6 +62,11 @@ android {
         create("prod") {
             dimension = "environment"
             resValue("string", "app_name", "Alondra1")
+            // Shared-list invitation links (§3.3): the Web app's host (App Links) and the app's own scheme.
+            manifestPlaceholders["webHost"] = "app.alondra1.com"
+            manifestPlaceholders["linkScheme"] = "alondra1"
+            buildConfigField("String", "WEB_HOST", "\"app.alondra1.com\"")
+            buildConfigField("String", "LINK_SCHEME", "\"alondra1\"")
             buildConfigField("String", "ENVIRONMENT", "\"prod\"")
             // No public support channel yet in prod: Settings shows no feedback link.
             buildConfigField("String", "FEEDBACK_URL", "\"\"")
@@ -77,6 +82,10 @@ android {
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
             resValue("string", "app_name", "Alondra1 Dev")
+            manifestPlaceholders["webHost"] = "app.alondra1.dev"
+            manifestPlaceholders["linkScheme"] = "alondra1-dev"
+            buildConfigField("String", "WEB_HOST", "\"app.alondra1.dev\"")
+            buildConfigField("String", "LINK_SCHEME", "\"alondra1-dev\"")
             if (System.getenv("ALONDRA1_DEV_KEYSTORE_FILE") != null) signingConfig = signingConfigs.getByName("dev")
             buildConfigField("String", "ENVIRONMENT", "\"dev\"")
             // Testers' feedback: the public issue form of alondra1-www (owner decision 2026-11-26).
