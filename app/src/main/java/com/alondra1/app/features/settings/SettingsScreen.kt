@@ -145,6 +145,24 @@ fun SettingsScreen(onBack: () -> Unit, accountSection: @Composable () -> Unit, o
                         Text("Your tasks, notes and events are kept in this app's private storage. They are not uploaded anywhere, and they are not included in Google's cloud backup. When you move to a new phone with Android's device-to-device transfer, they come along.")
                     },
                 )
+                if (container.cloud != null) {
+                    // Optional usage statistics (analytics spec §6), the Web app's choice and words.
+                    var stats by remember { mutableStateOf(container.telemetry.enabled) }
+                    HorizontalDivider()
+                    ListItem(
+                        headlineContent = { Text("Share usage statistics") },
+                        supportingContent = {
+                            Text("Off unless you turn it on. Helps us see which features are used: counts of actions such as “task created” " +
+                                "or “list shared”, the app version and that this is the Android app, with a random number for this installation. " +
+                                "Never the text of tasks, lists or notes, search words, names or email addresses. Turning it off deletes what has not " +
+                                "been sent and the random number. Everything works the same either way.")
+                        },
+                        trailingContent = { AppSwitch(checked = stats, onCheckedChange = null) },
+                        modifier = Modifier.toggleable(stats, role = Role.Switch) { v ->
+                            container.telemetry.setEnabled(v); stats = container.telemetry.enabled
+                        }.testTag("usageStatistics"),
+                    )
+                }
                 HorizontalDivider()
                 ListItem(
                     headlineContent = { Text("Delete local data", color = MaterialTheme.colorScheme.error) },

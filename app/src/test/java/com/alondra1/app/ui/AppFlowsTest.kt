@@ -146,6 +146,27 @@ class AppFlowsTest {
         waitFor("composer")
     }
 
+    @Test fun usageStatisticsCountActionsOnlyWhenTurnedOnAndNeverTheirText() {
+        // Analytics spec §6 on Android: off by default; on, the composer and the tick are counted without titles.
+        startComposer()
+        rule.onNodeWithTag("quickAdd").performTextInput("Before opting in")
+        rule.onNodeWithTag("quickAdd").performImeAction()
+        waitFor("task:Before opting in")
+        assertTrue(container.telemetry.pending().isEmpty())
+        container.telemetry.setEnabled(true)
+        rule.onNodeWithTag("quickAdd").performTextInput("Buy milk for Maya")
+        rule.onNodeWithTag("quickAdd").performImeAction()
+        waitFor("task:Buy milk for Maya")
+        rule.onNodeWithContentDescription("Complete Buy milk for Maya").performClick()
+        rule.waitUntil(5_000) { container.telemetry.pending().any { it["event_name"].toString().contains("task_completed") } }
+        val events = container.telemetry.pending()
+        val created = events.single { it["event_name"].toString().contains("task_created") }
+        assertEquals("\"myday\"", created["properties"].toString().substringAfter("\"view\":").substringBefore("}"))
+        val raw = events.toString()
+        assertTrue("no titles", !raw.contains("milk") && !raw.contains("Maya") && !raw.contains("Before opting in"))
+        container.telemetry.setEnabled(false)
+    }
+
     @Test fun quickAddCompleteAndUndo() {
         startComposer()
         rule.onNodeWithTag("quickAdd").performTextInput("Buy milk")

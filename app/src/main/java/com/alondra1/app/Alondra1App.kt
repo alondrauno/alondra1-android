@@ -14,6 +14,7 @@ open class Alondra1App : Application() {
         super.onCreate()
         if (!::container.isInitialized) container = AppContainer.create(this)
         Notifications.createChannels(this)
+        container.telemetry.track(com.alondra1.app.data.telemetry.Telemetry.Event.Launched(first = false)) // only with usage statistics on
         // Resume background sync after an app update or reboot, only if the user turned it on.
         container.cloud?.let { if (it.session.state.value.syncEnabled) it.onSyncConfigured(true) }
         // Attachments follow the space's plan, with or without Cloud Sync: asked again when the account or space changes.

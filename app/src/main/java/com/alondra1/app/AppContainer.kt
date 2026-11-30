@@ -37,6 +37,9 @@ class AppContainer(
     backgroundsDir: java.io.File = java.io.File(System.getProperty("java.io.tmpdir"), "alondra1-backgrounds"),
     /** Where files attached to tasks are stored (files/task-files in the app). */
     taskFilesDir: java.io.File = java.io.File(System.getProperty("java.io.tmpdir"), "alondra1-task-files-" + java.util.UUID.randomUUID()),
+    /** Optional usage statistics (off unless the person turns them on); in memory and never sent in tests. */
+    val telemetry: com.alondra1.app.data.telemetry.Telemetry = com.alondra1.app.data.telemetry.Telemetry(
+        com.alondra1.app.data.telemetry.MemoryTelemetryStore(), null, "test", null),
 ) {
     class Cloud(val session: SessionStore, val api: ApiClient, val account: AccountRepository, val engine: SyncEngine, val onSyncConfigured: (Boolean) -> Unit)
 
@@ -98,8 +101,11 @@ class AppContainer(
             val cloud = Cloud(session, api, AccountRepository(api, session), engine) { enabled ->
                 if (enabled) { SyncWorker.schedulePeriodic(context); SyncWorker.requestSoon(context) } else SyncWorker.cancel(context)
             }
+            val telemetry = com.alondra1.app.data.telemetry.Telemetry(com.alondra1.app.data.telemetry.PrefsTelemetryStore(context),
+                com.alondra1.app.data.telemetry.ApiTelemetryTransport(api, session), com.alondra1.app.BuildConfig.VERSION_NAME,
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO))
             return AppContainer(db = db, time = time, reminders = reminders, settings = SettingsRepository(context), changes = recorder, cloud = cloud,
-                assetsDir = assetsDir, endpoints = endpoints, backgroundsDir = backgroundsDir, taskFilesDir = taskFilesDir)
+                assetsDir = assetsDir, endpoints = endpoints, backgroundsDir = backgroundsDir, taskFilesDir = taskFilesDir, telemetry = telemetry)
         }
     }
 }

@@ -143,17 +143,20 @@ class TodoViewModel(private val container: AppContainer, initial: TodoSelection)
             )
             is TodoSelection.List -> todo.addTask(new.title, listId = new.listId ?: sel.id, dueDate = new.due, important = new.important, attachments = new.attachments)
         }
+        container.telemetry.track(com.alondra1.app.data.telemetry.Telemetry.Event.TaskCreated(com.alondra1.app.data.telemetry.Telemetry.viewOf((selection.value as? TodoSelection.View)?.view)))
         null
     } catch (e: InvalidTitleException) {
         e.message
     }
 
     suspend fun setCompleted(task: TaskEntity, completed: Boolean): TaskEntity? = todo.setCompleted(task.id, completed)
+        .also { container.telemetry.track(if (completed) com.alondra1.app.data.telemetry.Telemetry.Event.TaskCompleted else com.alondra1.app.data.telemetry.Telemetry.Event.TaskReopened) }
     fun setImportant(task: TaskEntity, important: Boolean) { viewModelScope.launch { todo.setImportant(task.id, important) } }
-    suspend fun delete(task: TaskEntity): TaskEntity? = todo.deleteTask(task.id)
+    suspend fun delete(task: TaskEntity): TaskEntity? = todo.deleteTask(task.id).also { container.telemetry.track(com.alondra1.app.data.telemetry.Telemetry.Event.TaskDeleted) }
     suspend fun restore(snapshot: TaskEntity) = todo.restore(snapshot)
 
     suspend fun createList(name: String): TaskListEntity? = runCatching { todo.createList(name) }.getOrNull()
+        ?.also { container.telemetry.track(com.alondra1.app.data.telemetry.Telemetry.Event.ListCreated) }
     fun renameList(id: String, name: String) { viewModelScope.launch { todo.renameList(id, name) } }
     fun createGroup(name: String) { viewModelScope.launch { runCatching { todo.createGroup(name) } } }
     fun renameGroup(id: String, name: String) { viewModelScope.launch { todo.renameGroup(id, name) } }

@@ -142,7 +142,7 @@ class TaskDetailViewModel(private val container: AppContainer, val taskId: Strin
     }
 
     /** Completing goes through the repository: a repeating task moves to its next occurrence and history is kept. */
-    fun setCompleted(done: Boolean) = act { todo.setCompleted(taskId, done) }
+    fun setCompleted(done: Boolean) = act { todo.setCompleted(taskId, done); container.telemetry.track(if (done) com.alondra1.app.data.telemetry.Telemetry.Event.TaskCompleted else com.alondra1.app.data.telemetry.Telemetry.Event.TaskReopened) }
     fun addStep(title: String) = act { todo.addStep(taskId, title) }
     fun toggleStep(stepId: String) = act { todo.toggleStep(taskId, stepId) }
     fun deleteStep(stepId: String) = act { todo.deleteStep(taskId, stepId) }
@@ -154,7 +154,7 @@ class TaskDetailViewModel(private val container: AppContainer, val taskId: Strin
 
     fun today(): LocalDate = container.time.today()
     fun zone(): ZoneId = container.time.zone()
-    suspend fun delete(): TaskEntity? = todo.deleteTask(taskId)
+    suspend fun delete(): TaskEntity? = todo.deleteTask(taskId).also { container.telemetry.track(com.alondra1.app.data.telemetry.Telemetry.Event.TaskDeleted) }
     suspend fun restore(snapshot: TaskEntity) = todo.restore(snapshot)
     fun flush() { textJob?.let { if (it.isActive) viewModelScope.launch { it.join() } } }
 }

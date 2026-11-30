@@ -145,6 +145,7 @@ fun PlanForMeSheet(container: AppContainer, onDismiss: () -> Unit, onSaved: (Pla
                 val next = Planning.draftOf(repo.generate(body))
                 if (mine != generation.intValue) return@launch
                 if (draft != null && mode != Planning.Mode.CREATE) previous = draft
+                if (draft != null) container.telemetry.track(com.alondra1.app.data.telemetry.Telemetry.Event.PlanResult("regenerated"))
                 draft = next; edited = false; instruction = ""; saveId = Ids.newId(); stage = Stage.PREVIEW
             } catch (e: PlanningException) {
                 if (mine != generation.intValue) return@launch
@@ -172,6 +173,7 @@ fun PlanForMeSheet(container: AppContainer, onDismiss: () -> Unit, onSaved: (Pla
                 val listId = when (destination) { NEW_LIST -> null; MY_DAY -> container.todo.ensureDefaultList().id; else -> destination }
                 val saved = container.todo.savePlan(saveId, if (destination == NEW_LIST) d.title else null, listId, d.tasks, includeDates, myDay)
                 tagId?.let { id -> runCatching { container.tags.setTag(TagRules.TASK, saved.taskIds, id, true) } }
+                container.telemetry.track(com.alondra1.app.data.telemetry.Telemetry.Event.PlanResult("saved"))
                 onSaved(PlanSaved(saved, myDay))
             } catch (e: Exception) {
                 failure = Failure(e.message ?: "The plan could not be saved.")
@@ -220,8 +222,8 @@ fun PlanForMeSheet(container: AppContainer, onDismiss: () -> Unit, onSaved: (Pla
                         "AI provider (Azure OpenAI) to make the plan; nothing else from your account is sent. Don't enter confidential information.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (planning == null || !signedInNow) MagicGate(Planning.GATE_ACCOUNT_TITLE, Planning.GATE_ACCOUNT_BODY + " Sign in or create an account in Settings → Account.", Modifier.testTag("planSignIn"))
-                else if (planGate) MagicGate(Planning.GATE_PLAN_TITLE, Planning.GATE_PLAN_BODY, Modifier.testTag("planGate"))
+                if (planning == null || !signedInNow) MagicGate(container, "account", Planning.GATE_ACCOUNT_TITLE, Planning.GATE_ACCOUNT_BODY + " Sign in or create an account in Settings → Account.", Modifier.testTag("planSignIn"))
+                else if (planGate) MagicGate(container, "plan", Planning.GATE_PLAN_TITLE, Planning.GATE_PLAN_BODY, Modifier.testTag("planGate"))
                 failure?.let { FailureText(it, onUsage) }
                 if (stage == Stage.WORKING) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -324,7 +326,7 @@ fun PlanForMeSheet(container: AppContainer, onDismiss: () -> Unit, onSaved: (Pla
         onDismissRequest = { confirmClose = false },
         title = { Text("Close without saving?") },
         text = { Text("Your edits to this plan are discarded.") },
-        confirmButton = { TextButton(onClick = { confirmClose = false; onDismiss() }) { Text("Discard") } },
+        confirmButton = { TextButton(onClick = { confirmClose = false; container.telemetry.track(com.alondra1.app.data.telemetry.Telemetry.Event.PlanResult("discarded")); onDismiss() }) { Text("Discard") } },
         dismissButton = { TextButton(onClick = { confirmClose = false }) { Text("Keep editing") } },
     )
 }
@@ -390,8 +392,14 @@ fun PlanUsageSection(container: AppContainer) {
 
 /** The inline unlock banner in the feature surface (analytics spec §8.2), never a start-up pop-up. */
 @Composable
-private fun MagicGate(title: String, body: String, modifier: Modifier = Modifier) {
+private fun MagicGate(container: AppContainer, gate: String, title: String, body: String, modifier: Modifier = Modifier) {
     val uri = LocalUriHandler.current
+    // Counted once per display with usage statistics on (analytics spec §8.2); leaving without a choice is dismissed.
+    val chose = remember(gate) { booleanArrayOf(false) }
+    androidx.compose.runtime.DisposableEffect(gate) {
+        container.telemetry.track(com.alondra1.app.data.telemetry.Telemetry.Event.GateShown(gate))
+        onDispose { if (!chose[0]) container.telemetry.track(com.alondra1.app.data.telemetry.Telemetry.Event.GateDismissed(gate)) }
+    }
     androidx.compose.material3.Surface(
         modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
         shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant,
@@ -399,7 +407,11 @@ private fun MagicGate(title: String, body: String, modifier: Modifier = Modifier
         Column(Modifier.padding(12.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(body, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-            TextButton(onClick = { runCatching { uri.openUri("${BuildConfig.WEBSITE_ORIGIN}/pricing/") } }) { Text("View plans") }
+            TextButton(onClick = {
+                chose[0] = true
+                container.telemetry.track(com.alondra1.app.data.telemetry.Telemetry.Event.GateClicked(gate, "view_plans"))
+                runCatching { uri.openUri("${BuildConfig.WEBSITE_ORIGIN}/pricing/") }
+            }) { Text("View plans") }
         }
     }
 }

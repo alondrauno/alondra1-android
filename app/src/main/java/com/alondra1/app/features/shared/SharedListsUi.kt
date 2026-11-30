@@ -103,6 +103,7 @@ fun SharedListsSection(repo: SharedListsRepository?, signedIn: Boolean, onSignIn
 
 @Composable
 private fun NewSharedListDialog(repo: SharedListsRepository, onDismiss: () -> Unit, onCreated: (SharedLists.SharedList) -> Unit) {
+    val telemetry = com.alondra1.app.ui.LocalContainer.current.telemetry
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf(SharedLists.Mode.COLLABORATIVE) }
@@ -136,7 +137,7 @@ private fun NewSharedListDialog(repo: SharedListsRepository, onDismiss: () -> Un
             TextButton(enabled = name.isNotBlank() && !busy, onClick = {
                 busy = true
                 scope.launch {
-                    try { onCreated(repo.create(name, mode)) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { error = messageOf(e) }
+                    try { val created = repo.create(name, mode); telemetry.track(com.alondra1.app.data.telemetry.Telemetry.Event.SharedListCreated(mode.wire)); onCreated(created) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { error = messageOf(e) }
                     busy = false
                 }
             }, modifier = Modifier.testTag("createShared")) { Text("Create") }
@@ -147,6 +148,7 @@ private fun NewSharedListDialog(repo: SharedListsRepository, onDismiss: () -> Un
 
 @Composable
 private fun JoinSharedListDialog(repo: SharedListsRepository, onDismiss: () -> Unit, onJoined: (SharedLists.SharedList) -> Unit) {
+    val telemetry = com.alondra1.app.ui.LocalContainer.current.telemetry
     val scope = rememberCoroutineScope()
     var code by remember { mutableStateOf("") }
     var preview by remember { mutableStateOf<SharedLists.Preview?>(null) }
@@ -175,7 +177,7 @@ private fun JoinSharedListDialog(repo: SharedListsRepository, onDismiss: () -> U
         confirmButton = {
             if (preview == null) TextButton(enabled = code.isNotBlank(), onClick = { attempt { preview = repo.preview(SharedLists.tokenFrom(code)) } },
                 modifier = Modifier.testTag("showInvite")) { Text("Show the invitation") }
-            else TextButton(onClick = { attempt { onJoined(repo.accept(SharedLists.tokenFrom(code))) } }, modifier = Modifier.testTag("joinList")) { Text("Join the list") }
+            else TextButton(onClick = { attempt { val joined = repo.accept(SharedLists.tokenFrom(code)); telemetry.track(com.alondra1.app.data.telemetry.Telemetry.Event.SharedListJoined); onJoined(joined) } }, modifier = Modifier.testTag("joinList")) { Text("Join the list") }
         },
         dismissButton = {
             if (preview == null) TextButton(onClick = onDismiss) { Text("Cancel") }
