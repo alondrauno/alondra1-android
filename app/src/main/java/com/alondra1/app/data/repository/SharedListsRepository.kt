@@ -2,8 +2,10 @@ package com.alondra1.app.data.repository
 
 import com.alondra1.app.auth.ApiClient
 import com.alondra1.app.auth.SessionStore
+import com.alondra1.app.domain.Frequency
 import com.alondra1.app.domain.SharedLists
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -34,10 +36,17 @@ class SharedListsRepository(private val api: ApiClient, private val session: Ses
 
     suspend fun invites(listId: String) = SharedLists.parseInvites(api.call("GET", path(listId, "/invites")))
 
-    suspend fun addTask(list: SharedLists.SharedList, title: String, assigneeUserId: String?) {
+    /** Adds a task; with a due date (YYYY-MM-DD) it may repeat (the server makes each next instance, §3.1). */
+    suspend fun addTask(list: SharedLists.SharedList, title: String, assigneeUserId: String?, dueDate: String? = null, repeat: Frequency? = null) {
         api.call("POST", path(list.id, "/tasks"), buildJsonObject {
             put("id", UUID.randomUUID().toString().replace("-", ""))
-            put("task", buildJsonObject { put("title", title.trim()) })
+            put("task", buildJsonObject {
+                put("title", title.trim())
+                if (!dueDate.isNullOrBlank()) {
+                    put("dueDate", dueDate)
+                    if (repeat != null) put("recurrence", buildJsonObject { put("frequency", repeat.name); put("interval", 1) })
+                }
+            })
             if (list.mode == SharedLists.Mode.ASSIGNED && !assigneeUserId.isNullOrEmpty()) put("assignee_user_id", assigneeUserId)
             if (list.mode == SharedLists.Mode.INDIVIDUAL) put("publish_to", JsonArray(listOf(JsonPrimitive("all"))))
         })
@@ -45,6 +54,37 @@ class SharedListsRepository(private val api: ApiClient, private val session: Ses
 
     suspend fun setState(listId: String, taskId: String, state: SharedLists.State) {
         api.call("PUT", path(listId, "/tasks/${id(taskId)}/state"), buildJsonObject { put("state", state.wire) })
+    }
+
+    /** Removes the repeat rule from the newest instance (owners and editors); earlier instances keep their history. */
+    suspend fun stopRepeating(listId: String, task: SharedLists.Task) {
+        val content = JsonObject((task.content ?: buildJsonObject { put("title", task.title) }) - "recurrence")
+        api.call("PATCH", path(listId, "/tasks/${id(task.id)}"), buildJsonObject { put("base_version", task.version); put("task", content) })
+    }
+
+    private fun comments(listId: String, taskId: String) = path(listId, "/tasks/${id(taskId)}/comments")
+
+    /** One comment thread of a task; in "each on their own" lists the owner names the participant (forUser). */
+    suspend fun comments(listId: String, taskId: String, forUser: String?) =
+        SharedLists.parseComments(api.call("GET", comments(listId, taskId) + (forUser?.let { "?user_id=" + id(it) } ?: "")))
+
+    /** Writes a comment (or the participant's submission note). The id is made here, so a retry cannot post it twice. */
+    suspend fun addComment(listId: String, taskId: String, text: String, submission: Boolean, forUser: String?) {
+        api.call("POST", comments(listId, taskId), buildJsonObject {
+            put("id", UUID.randomUUID().toString())
+            put("body", text.trim())
+            if (submission) put("kind", "submission")
+            if (forUser != null) put("user_id", forUser)
+        })
+    }
+
+    suspend fun deleteComment(listId: String, taskId: String, commentId: String) { api.call("DELETE", comments(listId, taskId) + "/" + id(commentId)) }
+
+    /** Reopens a participant's task with the reason; the server adds it to their thread as a correction request. */
+    suspend fun askForCorrections(listId: String, taskId: String, userId: String, reason: String) {
+        api.call("PUT", path(listId, "/tasks/${id(taskId)}/state"), buildJsonObject {
+            put("state", "in_progress"); put("user_id", userId); put("reason", reason.trim().take(500))
+        })
     }
 
     suspend fun deleteTask(listId: String, taskId: String) { api.call("DELETE", path(listId, "/tasks/${id(taskId)}")) }

@@ -44,4 +44,38 @@ class SharedListsTest {
         assertEquals("a1l_abc", SharedLists.tokenFrom("a1l_abc"))
         assertEquals("a1l_abc", SharedLists.tokenFrom("  https://app.alondra1.dev/shared/join#a1l_abc "))
     }
+
+    @Test
+    fun parsesRepeatsCommentsAndWhoReadsWhichThread() {
+        val t = SharedLists.parseTasks(json("""{"tasks":[{"id":"run-20261207","version":3,"deleted":false,"series_id":"run","comment_count":2,
+            "task":{"title":"Run","dueDate":"2026-12-07","recurrence":{"frequency":"Weekly","interval":1,"daysOfWeek":["Monday"]}},"state":"not_started"}]}""")).single()
+        assertEquals(3, t.version)
+        assertEquals("2026-12-07", t.dueDate)
+        assertEquals("run", t.seriesId)
+        assertEquals(2, t.commentCount)
+        assertEquals("Weekly on Mon", Recurrence.describe(t.recurrence))
+
+        val comments = SharedLists.parseComments(json("""{"comments":[{"id":"c1","kind":"submission","body":"Done","author":"you","mine":true,"created_at":"2026-11-30T09:00:00Z"},
+            {"id":"c2","kind":"correction","body":"Add a conclusion","author":"coach@example.com","mine":false,"created_at":"2026-11-30T10:00:00Z"}]}"""))
+        assertEquals(listOf(SharedLists.CommentKind.SUBMISSION, SharedLists.CommentKind.CORRECTION), comments.map { it.kind })
+        assertTrue(comments[0].mine)
+
+        // Threads (§3.4): one per task in common lists; in individual lists the participant's own, or the one the owner picks.
+        val progress = SharedLists.parseProgress(json("""{"completed":0,"total":2,"participants":[{"user_id":"u-ana","label":"ana@example.com","completed":0,"total":1},
+            {"user_id":"u-ben","label":"ben@example.com","completed":0,"total":1}]}"""))
+        assertEquals("u-ana", progress.people.first().userId)
+        val individual = SharedLists.SharedList("l", "Homework", SharedLists.Mode.INDIVIDUAL, SharedLists.Role.OWNER, 3, 1)
+        assertTrue(SharedLists.seesAll(individual, progress))
+        assertTrue(SharedLists.hasThread(individual, t, seesAll = true, thread = "u-ana"))
+        assertFalse(SharedLists.hasThread(individual, t, seesAll = true, thread = null))
+        val participant = individual.copy(role = SharedLists.Role.PARTICIPANT)
+        assertFalse(SharedLists.hasThread(participant, t, seesAll = false, thread = null)) // not published to them
+        assertTrue(SharedLists.hasThread(participant, t.copy(myState = SharedLists.State.NOT_STARTED), seesAll = false, thread = null))
+        val editor = individual.copy(role = SharedLists.Role.EDITOR)
+        assertFalse("an editor without progress access", SharedLists.seesAll(editor, SharedLists.Progress(0, 1, listOf(SharedLists.Person("you", 0, 1)))))
+        assertTrue(SharedLists.seesAll(editor, progress))
+        val viewer = individual.copy(mode = SharedLists.Mode.COLLABORATIVE, role = SharedLists.Role.VIEWER)
+        assertTrue("viewers read the common thread", SharedLists.hasThread(viewer, t, seesAll = false, thread = null))
+        assertFalse("but do not write", SharedLists.canComment(viewer))
+    }
 }

@@ -35,9 +35,26 @@ object SharedLists {
     data class Task(
         val id: String, val deleted: Boolean, val title: String, val notes: String, val state: State?, val assigneeUserId: String?,
         val myState: State?, val reopenReason: String?,
+        val version: Int = 1,
+        val dueDate: String? = null,
+        /** The repeat rule: the server makes each next instance as a separate task (§3.1); only the newest carries it. */
+        val recurrence: RecurrenceRule? = null,
+        /** Set on later instances of a repeating task: the series' first task. */
+        val seriesId: String? = null,
+        /** The comments this member can read (their own thread in "each on their own" lists). */
+        val commentCount: Int = 0,
+        /** The instructions as the server sent them, so an edit keeps every field. */
+        val content: JsonObject? = null,
     )
+
+    enum class CommentKind(val wire: String, val label: String) {
+        COMMENT("comment", ""), SUBMISSION("submission", "Submission"), CORRECTION("correction", "Corrections requested"),
+    }
+
+    /** A comment on a shared task: text only (§3.4, §3.9). Author is "you", an email, a redacted email or "former member". */
+    data class Comment(val id: String, val kind: CommentKind, val body: String, val author: String, val mine: Boolean, val createdAt: String)
     data class Invite(val id: String, val email: String, val role: Role, val expiresAt: String)
-    data class Person(val label: String, val completed: Int, val total: Int)
+    data class Person(val label: String, val completed: Int, val total: Int, val userId: String = "")
     data class Progress(val completed: Int, val total: Int, val people: List<Person>)
     data class Preview(val listName: String, val mode: Mode, val role: Role, val invitedBy: String)
 
@@ -46,6 +63,20 @@ object SharedLists {
     fun state(s: String?) = State.entries.firstOrNull { it.wire == s }
 
     fun canEdit(r: Role) = r == Role.OWNER || r == Role.EDITOR
+
+    /**
+     * Who reads every participant's thread in "each on their own" lists: the owner, and editors the server shows other
+     * people's progress to.
+     */
+    fun seesAll(list: SharedList, progress: Progress?): Boolean = list.role == Role.OWNER ||
+        (list.role == Role.EDITOR && progress?.people.orEmpty().any { it.label != "you" })
+
+    /** Whether this member has a comment thread for the task (one per task, or their own / a chosen participant's). */
+    fun hasThread(list: SharedList, t: Task, seesAll: Boolean, thread: String?): Boolean = list.mode != Mode.INDIVIDUAL ||
+        (list.role == Role.PARTICIPANT && t.myState != null) || (seesAll && thread != null)
+
+    fun canComment(list: SharedList): Boolean =
+        if (list.mode == Mode.INDIVIDUAL) list.role == Role.PARTICIPANT || canEdit(list.role) else list.role != Role.VIEWER
 
     /** What a member sees as the task's state: their own in individual mode, the shared one otherwise. */
     fun stateFor(mode: Mode, t: Task): State = (if (mode == Mode.INDIVIDUAL) t.myState else t.state) ?: State.NOT_STARTED
@@ -78,13 +109,25 @@ object SharedLists {
         val task = o["task"] as? JsonObject
         val mine = o["mine"] as? JsonObject
         return Task(o.str("id").orEmpty(), (o["deleted"] as? JsonPrimitive)?.booleanOrNull == true, task?.str("title").orEmpty(), task?.str("notes").orEmpty(),
-            state(o.str("state")), o.str("assignee_user_id"), mine?.let { state(it.str("state")) ?: State.NOT_STARTED }, mine?.str("reason")?.takeIf { it.isNotBlank() })
+            state(o.str("state")), o.str("assignee_user_id"), mine?.let { state(it.str("state")) ?: State.NOT_STARTED }, mine?.str("reason")?.takeIf { it.isNotBlank() },
+            version = o.int("version").coerceAtLeast(1),
+            dueDate = task?.str("dueDate"),
+            recurrence = (task?.get("recurrence") as? JsonObject)?.let { TaskJson.recurrence(it.toString()) },
+            seriesId = o.str("series_id")?.takeIf { it.isNotBlank() },
+            commentCount = o.int("comment_count"),
+            content = task,
+        )
     }
+
+    fun parseComments(o: JsonObject) = (o["comments"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map(::parseComment)
+
+    fun parseComment(o: JsonObject) = Comment(o.str("id").orEmpty(), CommentKind.entries.firstOrNull { it.wire == o.str("kind") } ?: CommentKind.COMMENT,
+        o.str("body").orEmpty(), o.str("author").orEmpty(), (o["mine"] as? JsonPrimitive)?.booleanOrNull == true, o.str("created_at").orEmpty())
 
     fun parseTasks(o: JsonObject) = (o["tasks"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map(::parseTask).filterNot { it.deleted }
 
     fun parseProgress(o: JsonObject) = Progress(o.int("completed"), o.int("total"),
-        (o["participants"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map { Person(it.str("label").orEmpty(), it.int("completed"), it.int("total")) })
+        (o["participants"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map { Person(it.str("label").orEmpty(), it.int("completed"), it.int("total"), it.str("user_id").orEmpty()) })
 
     fun parseInvites(o: JsonObject) = (o["invites"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map {
         Invite(it.str("id").orEmpty(), it.str("email").orEmpty(), role(it.str("role")), it.str("expires_at").orEmpty())

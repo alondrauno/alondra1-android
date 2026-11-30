@@ -49,7 +49,10 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.alondra1.app.auth.ApiException
 import com.alondra1.app.data.repository.SharedListsRepository
+import com.alondra1.app.domain.Frequency
+import com.alondra1.app.domain.Recurrence
 import com.alondra1.app.domain.SharedLists
+import java.time.LocalDate
 import kotlinx.coroutines.launch
 
 // Shared lists on Android (shared lists spec V2.1 §3.7, first version): a section in Lists (no new tab), a sheet per
@@ -203,6 +206,12 @@ private fun SharedListSheet(repo: SharedListsRepository, initial: SharedLists.Sh
     var email by remember { mutableStateOf("") }
     var role by remember { mutableStateOf(SharedLists.Role.PARTICIPANT) }
     var confirm by remember { mutableStateOf<Pair<String, suspend () -> Unit>?>(null) }
+    var due by remember { mutableStateOf<LocalDate?>(null) }
+    var repeat by remember { mutableStateOf<Frequency?>(null) }
+    var pickDue by remember { mutableStateOf(false) }
+    var openTask by remember { mutableStateOf<String?>(null) }
+    var thread by remember { mutableStateOf<String?>(null) }
+    var comments by remember { mutableStateOf<List<SharedLists.Comment>>(emptyList()) }
 
     LaunchedEffect(reload) {
         try {
@@ -211,6 +220,12 @@ private fun SharedListSheet(repo: SharedListsRepository, initial: SharedLists.Sh
             tasks = repo.tasks(initial.id)
             progress = repo.progress(initial.id)
             invites = if (d.list.role == SharedLists.Role.OWNER) repo.invites(initial.id) else emptyList()
+            val seesAll = SharedLists.seesAll(d.list, progress)
+            if (thread == null && seesAll) thread = progress?.people.orEmpty().firstOrNull { it.label != "you" }?.userId?.takeIf { it.isNotEmpty() }
+            val opened = tasks.firstOrNull { it.id == openTask }
+            if (opened == null) openTask = null
+            comments = if (opened != null && SharedLists.hasThread(d.list, opened, seesAll, thread))
+                repo.comments(initial.id, opened.id, if (d.list.mode == SharedLists.Mode.INDIVIDUAL && seesAll) thread else null) else emptyList()
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             if (e is ApiException && e.status == 404) { onDismiss(); return@LaunchedEffect }
             error = messageOf(e)
@@ -251,8 +266,23 @@ private fun SharedListSheet(repo: SharedListsRepository, initial: SharedLists.Sh
                     OutlinedTextField(value = title, onValueChange = { title = it.take(500) }, singleLine = true, label = { Text("Add a task") },
                         modifier = Modifier.weight(1f).testTag("sharedTaskTitle"))
                     Spacer(Modifier.width(8.dp))
-                    Button(enabled = title.isNotBlank(), onClick = { val t = title; title = ""; act { repo.addTask(list, t, assignee?.userId) } },
-                        modifier = Modifier.testTag("sharedAdd")) { Text("Add") }
+                    Button(enabled = title.isNotBlank(), onClick = {
+                        val t = title; val on = due?.toString(); val every = if (due != null) repeat else null
+                        title = ""; due = null; repeat = null
+                        act { repo.addTask(list, t, assignee?.userId, on, every) }
+                    }, modifier = Modifier.testTag("sharedAdd")) { Text("Add") }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { pickDue = true }, modifier = Modifier.testTag("sharedDue")) { Text(due?.let { "Due $it" } ?: "Add a due date") }
+                    if (due != null) {
+                        var menu by remember { mutableStateOf(false) }
+                        TextButton(onClick = { menu = true }, modifier = Modifier.testTag("sharedRepeat")) { Text(repeat?.let { "Repeats ${it.name.lowercase()}" } ?: "Doesn't repeat") }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(text = { Text("Doesn't repeat") }, onClick = { repeat = null; menu = false })
+                            Frequency.entries.forEach { f -> DropdownMenuItem(text = { Text(f.name) }, onClick = { repeat = f; menu = false }, modifier = Modifier.testTag("repeat:${f.name}")) }
+                        }
+                        TextButton(onClick = { due = null; repeat = null }) { Text("No date") }
+                    }
                 }
                 if (list.mode == SharedLists.Mode.ASSIGNED) {
                     var menu by remember { mutableStateOf(false) }
@@ -279,10 +309,17 @@ private fun SharedListSheet(repo: SharedListsRepository, initial: SharedLists.Sh
                     })
                     Column(Modifier.weight(1f)) {
                         Text(t.title + who, textDecoration = if (done) TextDecoration.LineThrough else null)
-                        t.reopenReason?.let { Text("Reopened: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        val meta = listOfNotNull(t.dueDate?.let { "Due $it" }, t.recurrence?.let { Recurrence.describe(it) },
+                            t.commentCount.takeIf { it > 0 }?.let { "$it ${if (it == 1) "comment" else "comments"}" }, t.reopenReason?.let { "Reopened: $it" })
+                        if (meta.isNotEmpty()) Text(meta.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    TextButton(onClick = { openTask = if (openTask == t.id) null else t.id; reload++ }, modifier = Modifier.testTag("sharedDetails:${t.title}")) {
+                        Text(if (openTask == t.id) "Hide" else "Details")
                     }
                     if (SharedLists.canEdit(list.role)) TextButton(onClick = { confirm = "Delete “${t.title}” for everyone?" to suspend { repo.deleteTask(list.id, t.id) } }) { Text("Delete") }
                 }
+                if (openTask == t.id) SharedTaskDetail(list, t, progress, thread, comments,
+                    onThread = { thread = it; reload++ }, act = { done, block -> act(done, block) }, repo = repo)
             }
 
             progress?.takeIf { it.people.size > 1 }?.let { p ->
@@ -330,6 +367,7 @@ private fun SharedListSheet(repo: SharedListsRepository, initial: SharedLists.Sh
             }
         }
     }
+    if (pickDue) com.alondra1.app.ui.DatePickerDialogFor(due ?: LocalDate.now(), onDismiss = { pickDue = false }, onPicked = { due = it }, title = "Due date")
     confirm?.let { (question, action) ->
         AlertDialog(
             onDismissRequest = { confirm = null },
@@ -337,5 +375,80 @@ private fun SharedListSheet(repo: SharedListsRepository, initial: SharedLists.Sh
             confirmButton = { TextButton(onClick = { confirm = null; act { action() } }) { Text("OK") } },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
         )
+    }
+}
+
+/**
+ * A shared task opened in its list: instructions, the repeat rule and its comments (§3.4). In "each on their own" lists
+ * each participant talks with the owner in their own thread; the owner picks whose and can ask for corrections.
+ */
+@Composable
+internal fun SharedTaskDetail(
+    list: SharedLists.SharedList, t: SharedLists.Task, progress: SharedLists.Progress?, thread: String?, comments: List<SharedLists.Comment>,
+    onThread: (String) -> Unit, act: (String?, suspend () -> Unit) -> Unit, repo: SharedListsRepository,
+) {
+    val individual = list.mode == SharedLists.Mode.INDIVIDUAL
+    val seesAll = SharedLists.seesAll(list, progress)
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    var text by remember(t.id) { mutableStateOf("") }
+    var submission by remember(t.id) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(start = 48.dp, bottom = 8.dp).testTag("sharedDetail:${t.title}")) {
+        if (t.notes.isNotBlank()) Text(t.notes, style = MaterialTheme.typography.bodyMedium)
+        t.recurrence?.let { rule ->
+            Text("${Recurrence.describe(rule)}. When this one is done or its date has passed, the next one appears as a separate task; this one keeps its history.",
+                style = MaterialTheme.typography.bodySmall, color = muted)
+            if (SharedLists.canEdit(list.role)) TextButton(onClick = { act(null) { repo.stopRepeating(list.id, t) } }) { Text("Stop repeating") }
+        } ?: t.seriesId?.let { Text("An earlier instance of a repeating task.", style = MaterialTheme.typography.bodySmall, color = muted) }
+
+        com.alondra1.app.design.SectionLabel("Comments", modifier = Modifier.padding(top = 4.dp))
+        if (individual && seesAll) {
+            val others = progress?.people.orEmpty().filter { it.label != "you" && it.userId.isNotEmpty() }
+            if (others.isEmpty()) Text("Nobody has this task yet.", style = MaterialTheme.typography.bodySmall, color = muted)
+            else {
+                var menu by remember { mutableStateOf(false) }
+                TextButton(onClick = { menu = true }, modifier = Modifier.testTag("sharedThread")) { Text("Thread with: ${others.firstOrNull { it.userId == thread }?.label ?: others.first().label}") }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    others.forEach { p -> DropdownMenuItem(text = { Text(p.label) }, onClick = { menu = false; onThread(p.userId) }) }
+                }
+            }
+        }
+        if (!SharedLists.hasThread(list, t, seesAll, thread)) {
+            Text("In this list, comments are between each participant and the owner.", style = MaterialTheme.typography.bodySmall, color = muted)
+            return@Column
+        }
+        if (individual) Text("Only ${if (seesAll) "this participant" else "you"}, the owner and editors allowed to see progress can read this thread.",
+            style = MaterialTheme.typography.bodySmall, color = muted)
+        if (comments.isEmpty()) Text("No comments yet.", style = MaterialTheme.typography.bodySmall, color = muted)
+        comments.forEach { c ->
+            Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                Column(Modifier.weight(1f)) {
+                    val time = runCatching { java.time.OffsetDateTime.parse(c.createdAt).atZoneSameInstant(java.time.ZoneId.systemDefault())
+                        .format(java.time.format.DateTimeFormatter.ofLocalizedDateTime(java.time.format.FormatStyle.SHORT)) }.getOrDefault("")
+                    Text(listOf(if (c.mine) "You" else c.author, time, c.kind.label).filter { it.isNotEmpty() }.joinToString(" · "),
+                        style = MaterialTheme.typography.labelSmall, color = muted)
+                    Text(c.body, style = MaterialTheme.typography.bodyMedium)
+                }
+                if (c.mine || list.role == SharedLists.Role.OWNER) TextButton(onClick = { act(null) { repo.deleteComment(list.id, t.id, c.id) } }) { Text("Delete") }
+            }
+        }
+        if (!SharedLists.canComment(list)) return@Column
+        val forUser = if (individual && seesAll) thread else null
+        OutlinedTextField(value = text, onValueChange = { text = it.take(2000) }, label = { Text("Write a comment") },
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("sharedComment"))
+        if (individual && list.role == SharedLists.Role.PARTICIPANT) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .selectable(selected = submission, onClick = { submission = !submission }, role = Role.Checkbox)) {
+                Checkbox(checked = submission, onCheckedChange = null)
+                Text("This is my submission note", modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(enabled = text.isNotBlank(), onClick = { val body = text; val kind = submission; text = ""; submission = false
+                act(null) { repo.addComment(list.id, t.id, body, kind, forUser) } }, modifier = Modifier.testTag("sendComment")) { Text("Send") }
+            if (individual && seesAll && SharedLists.canEdit(list.role) && thread != null) {
+                OutlinedButton(enabled = text.isNotBlank(), onClick = { val reason = text; text = ""
+                    act("Their task is open again, with your reason in the thread.") { repo.askForCorrections(list.id, t.id, thread, reason) } }) { Text("Ask for corrections") }
+            }
+        }
     }
 }
