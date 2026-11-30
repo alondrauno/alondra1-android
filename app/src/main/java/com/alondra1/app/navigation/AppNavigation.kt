@@ -255,6 +255,11 @@ private fun AppScaffold(
  */
 @Composable
 private fun BottomBar(route: String?, onSelect: (Tab) -> Unit) {
+    // The labels grow with the font size up to 1.5× (18 sp), then stop: at 2× four labels no longer fit side by side
+    // in a 360 dp phone (found by the UI gate's large-font run). The icons and the tab names for screen readers stay.
+    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    val base = MaterialTheme.typography.labelMedium
+    val labelStyle = if (fontScale <= 1.5f) base else base.copy(fontSize = base.fontSize * (1.5f / fontScale), lineHeight = base.lineHeight * (1.5f / fontScale))
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 0.dp, modifier = Modifier.testTag("bottomNav")) {
         Column {
             androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -278,7 +283,7 @@ private fun BottomBar(route: String?, onSelect: (Tab) -> Unit) {
                             Icon(if (selected) item.selectedIcon else item.icon, contentDescription = null, modifier = Modifier.size(22.dp),
                                 tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Text(item.label, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                        Text(item.label, style = labelStyle, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                             fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
                             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 2.dp))

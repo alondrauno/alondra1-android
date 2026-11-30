@@ -305,7 +305,7 @@ fun NotesScreen(viewModel: NotesViewModel, onOpen: (String) -> Unit, onSearch: (
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         if (note.pinned) Icon(Icons.Filled.PushPin, contentDescription = "Pinned", modifier = Modifier.size(16.dp).padding(end = 4.dp), tint = MaterialTheme.colorScheme.primary)
                                         Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                                        if (note.favorite) Icon(Icons.Filled.Star, contentDescription = "Favorite", modifier = Modifier.size(16.dp).padding(start = 4.dp), tint = Color(0xFFE0A100))
+                                        if (note.favorite) Icon(Icons.Filled.Star, contentDescription = "Favorite", modifier = Modifier.size(16.dp).padding(start = 4.dp), tint = com.alondra1.app.design.LocalExtra.current.star)
                                     }
                                     val preview = previewText(note)
                                     if (preview.isNotEmpty()) Text(preview, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)

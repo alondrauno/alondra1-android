@@ -1,0 +1,21 @@
+{
+  "$comment": "UI quality gate of the Android app (AL1-SPEC-0014 §10; tools/quality_gate.py). Prerequisites: JDK 17 (JAVA_HOME), the Android SDK (local.properties), Python 3. CI (jobs build-and-test, ui-gate and ui-visual) runs the same checks on the exact commit.",
+  "repository": "alondra1-android",
+  "designVersionFile": "design/DESIGN_SYSTEM_VERSION",
+  "uiPaths": ["app/src/main/", "app/src/test/java/com/alondra1/app/ui/", "app/src/test/ui-baselines/", "app/build.gradle.kts",
+              "gradle/libs.versions.toml", "design/", "tools/", "ui-gate.json"],
+  "configFiles": ["tools/design_lint.py", "design/token-map.json", "gradle/libs.versions.toml"],
+  "configGlobs": ["tools/test_*.py", "app/src/test/java/com/alondra1/app/ui/*.kt"],
+  "versions": {"java": ["java", "-version"]},
+  "checks": [
+    {"name": "gate tool tests", "command": ["python", "-I", "tools/test_quality_gate.py"]},
+    {"name": "design lint fixtures", "command": ["python", "-I", "tools/test_design_lint.py"]},
+    {"name": "design tokens, literals and contrast", "command": ["python", "-I", "tools/design_lint.py"]},
+    {"name": "Android lint and JVM tests (incl. UI gate screens: 3 devices x 8 screens x 2 themes, accessibility, layout)",
+     "command": ["./gradlew", "lintProdDebug", "testProdDebugUnitTest", "-q"]}
+  ],
+  "ciOnly": [
+    {"name": "visual comparison", "where": "CI job ui-visual (A1_VISUAL=1 on the fixed runner image; baselines in app/src/test/ui-baselines)"},
+    {"name": "instrumented dialog flows", "where": "CI job instrumented (emulator)"}
+  ]
+}

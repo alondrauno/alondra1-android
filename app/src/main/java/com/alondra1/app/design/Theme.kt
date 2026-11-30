@@ -33,6 +33,10 @@ object Brand {
     val Primary = Color(0xFF6C6DB0) // brand (white text 4.7:1)
     val DangerLight = Color(0xFFC42B1C) // danger
     val StarLight = Color(0xFFB26A00) // warning: the important star (icon, 3:1)
+    val OnBrand = Color(0xFFFFFFFF) // on-brand
+    val EventLight = Color(0xFF3657D6) // exception: calendar event marker (light)
+    val TaskLight = Color(0xFF16803C) // exception: calendar task marker (light)
+    val ProgressLight = Color(0xFF3F55D6) // exception: progress accent (light)
 
     // Dark
     val Chrome = Color(0xFF16151F) // page
@@ -48,9 +52,9 @@ object Brand {
     val Star = Color(0xFFF2C14E) // warning: the important star
     val Overdue = Color(0xFFFF7A7A) // danger
     val OverdueLight = Color(0xFFC42B1C) // danger (light)
-    val AccentStrong = Color(0xFF7589FF) // small progress accents (not a brand color)
-    val EventColor = Color(0xFF6E8BFF)
-    val TaskColor = Color(0xFF5FD08A)
+    val AccentStrong = Color(0xFF7589FF) // exception: progress accent (dark)
+    val EventColor = Color(0xFF6E8BFF) // exception: calendar event marker (dark)
+    val TaskColor = Color(0xFF5FD08A) // exception: calendar task marker (dark)
 }
 
 private val DarkColors = darkColorScheme(
@@ -80,8 +84,10 @@ private val DarkColors = darkColorScheme(
 )
 
 private val LightColors = lightColorScheme(
-    primary = Brand.Primary,
-    onPrimary = Color.White,
+    // Material draws primary both as fills and as text (text buttons, links). The brand color is 4.32:1 as text on the
+    // page, so primary is the link color (6.0:1), as DarkColors does; brand fills stay where they are drawn explicitly.
+    primary = Brand.Link,
+    onPrimary = Brand.OnBrand,
     primaryContainer = Brand.SelectedLight,
     onPrimaryContainer = Brand.Text,
     secondary = Brand.Link,
@@ -147,7 +153,7 @@ fun Alondra1Theme(mode: ThemeMode = ThemeMode.DARK, content: @Composable () -> U
         ThemeMode.DARK -> true
     }
     val extra = if (dark) Extra(Brand.Star, Brand.Overdue, Brand.EventColor, Brand.TaskColor, true)
-    else Extra(Brand.StarLight, Brand.OverdueLight, Color(0xFF3657D6), Color(0xFF16803C), false, progress = Color(0xFF3F55D6))
+    else Extra(Brand.StarLight, Brand.OverdueLight, Brand.EventLight, Brand.TaskLight, false, progress = Brand.ProgressLight)
     // Status and navigation bar icons follow the app theme, not the system one (spec §3.3: readable over the app).
     val view = androidx.compose.ui.platform.LocalView.current
     if (!view.isInEditMode) {

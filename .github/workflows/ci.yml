@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      visual_candidates:
+        description: "Write candidate visual baselines (artifact ui-visual-evidence) instead of comparing; commit them only after review"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -51,11 +56,52 @@ jobs:
             app/build/test-results/
             app/build/outputs/screens/
             app/build/outputs/marketing/
+            app/build/outputs/ui-gate/
           if-no-files-found: ignore
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: app-dev-debug-apk
           path: app/build/outputs/apk/dev/debug/app-dev-debug.apk
+
+  # UI quality gate (AL1-SPEC-0014 §10-§12; ui-gate.json lists the same checks for the local gate). The screens'
+  # accessibility and layout checks run in build-and-test (UiGate*Test); this job checks the design tokens.
+  ui-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Gate tool and design lint tests
+        run: |
+          python3 -I tools/test_quality_gate.py
+          python3 -I tools/test_design_lint.py
+      - name: Design tokens, literals and contrast
+        run: python3 -I tools/design_lint.py
+
+  # Visual comparison of the UI gate screens (3 devices x 8 screens x 2 themes) against the reviewed baselines in
+  # app/src/test/ui-baselines, drawn by Robolectric on this fixed runner image.
+  ui-visual:
+    needs: [detect, ui-gate]
+    if: needs.detect.outputs.project == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - run: chmod +x gradlew
+      - name: ${{ inputs.visual_candidates && 'Draw candidate baselines for review' || 'Compare with the approved baselines' }}
+        env:
+          A1_VISUAL: ${{ inputs.visual_candidates && '0' || '1' }}
+        run: ./gradlew testProdDebugUnitTest --tests "com.alondra1.app.ui.UiGate*" --rerun --stacktrace
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: ui-visual-evidence
+          path: |
+            app/build/outputs/ui-gate/
+            app/build/reports/tests/
+          retention-days: 30
 
   instrumented:
     # Dialog flows with text entry run on an emulator (Robolectric cannot drive them).

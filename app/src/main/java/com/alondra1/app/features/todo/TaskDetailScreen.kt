@@ -1,5 +1,7 @@
 package com.alondra1.app.features.todo
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import android.Manifest
@@ -253,7 +255,8 @@ private fun TaskDetailBody(viewModel: TaskDetailViewModel, task: TaskEntity, lis
             Column {
                 steps.forEachIndexed { index, step ->
                     ListItem(
-                        leadingContent = { Checkbox(checked = step.completed, onCheckedChange = { viewModel.toggleStep(step.id) }) },
+                        leadingContent = { Checkbox(checked = step.completed, onCheckedChange = { viewModel.toggleStep(step.id) },
+                            modifier = Modifier.semantics { contentDescription = "Complete step ${step.title}" }) },
                         headlineContent = { Text(step.title, color = if (step.completed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface) },
                         trailingContent = {
                             Row {

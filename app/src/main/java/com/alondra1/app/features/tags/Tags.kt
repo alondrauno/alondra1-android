@@ -1,5 +1,6 @@
 package com.alondra1.app.features.tags
 
+import com.alondra1.app.design.LocalExtra
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -76,13 +77,22 @@ fun tagsOn(tags: List<TagEntity>, links: List<TagLinkEntity>, type: String, ref:
     return tags.filter { it.id in ids }
 }
 
-/** The color hint of a tag (the name is always shown; color is never the only signal). */
+/**
+ * The color hint of a tag (the name is always shown; color is never the only signal), per theme so it keeps 3:1
+ * against the surface (the same palettes as the Web app; alondra1-web design/token-map.json "tags").
+ */
 @Composable
-fun tagColor(color: String?): Color = when (color) {
-    "gray" -> Color(0xFF6B7280); "red" -> Color(0xFFC62828); "orange" -> Color(0xFFC25400); "yellow" -> Color(0xFF9A7400)
-    "green" -> Color(0xFF2E7D32); "teal" -> Color(0xFF00796B); "blue" -> Color(0xFF2F6FDE); "purple" -> Color(0xFF7B3FC4); "pink" -> Color(0xFFC2185B)
-    else -> MaterialTheme.colorScheme.outline
-}
+fun tagColor(color: String?): Color =
+    (if (LocalExtra.current.isDark) TAGS_DARK else TAGS_LIGHT)[color] ?: MaterialTheme.colorScheme.outline
+
+private val TAGS_LIGHT = mapOf(
+    "gray" to Color(0xFF6B7280), "red" to Color(0xFFC62828), "orange" to Color(0xFFC25400), "yellow" to Color(0xFF9A7400),
+    "green" to Color(0xFF2E7D32), "teal" to Color(0xFF00796B), "blue" to Color(0xFF2F6FDE), "purple" to Color(0xFF7B3FC4), "pink" to Color(0xFFC2185B),
+)
+private val TAGS_DARK = mapOf(
+    "gray" to Color(0xFFA0A7B3), "red" to Color(0xFFEF6B6B), "orange" to Color(0xFFF0A640), "yellow" to Color(0xFFE6C84F),
+    "green" to Color(0xFF6FCF74), "teal" to Color(0xFF4FC3B5), "blue" to Color(0xFF6C9CF0), "purple" to Color(0xFFB28CF0), "pink" to Color(0xFFF06BA5),
+)
 
 private val COLOR_NAMES = mapOf("gray" to "Gray", "red" to "Red", "orange" to "Orange", "yellow" to "Yellow", "green" to "Green", "teal" to "Teal",
     "blue" to "Blue", "purple" to "Purple", "pink" to "Pink")

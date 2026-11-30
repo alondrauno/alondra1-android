@@ -26,3 +26,6 @@ google-services.json
 # OS
 .DS_Store
 Thumbs.db
+
+.ui-quality/
+__pycache__/

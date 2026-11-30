@@ -110,6 +110,18 @@ Signing in, plans and opt-in Cloud Sync are in **Settings → Account & Cloud**,
   - Robolectric Compose flows: quick add, complete and Undo; task edit; note autosave across activity recreation; event creation and validation; cross-module search; first run; tablet two-pane; light theme at 200% font.
 - **JVM, notes and sync:** `RichNotesTest` (documents, pictures and limits, search, conflict resolution, meeting notes), `MigrationTest` (1→2, 2→3, 3→4), `SyncEngineTest` and `WireMapperTest` (contract behavior against MockWebServer).
 - **Instrumented** (`connectedDebugAndroidTest`): text-entry dialogs (create task from note, new list, add task from the calendar), and `DialogFlowsTest` with the real WebView editor: a Windows document opens and saves unchanged, checklist → task, linked task and event chips, delete confirmation, comparing and combining a note conflict, and meeting notes from an event. Robolectric can't idle a Compose `AlertDialog` that contains a text field and has no WebView, so these run on an emulator.
+- **UI quality gate** (AL1-SPEC-0014 §10; design system and policy in alondra1-strategy `design-system/` and `quality/`):
+  `UiGateSmallPhoneTest`, `UiGateLargePhoneTest` and `UiGateLargeFontTest` (360 dp, 412 dp, 360 dp at 200 % font)
+  open My Day, Planned, the Planned calendar, Lists, a list, a task, Notes and Settings with the shared synthetic dataset,
+  in the light and the dark theme, and check that every control has a spoken name and a 48 dp target and that nothing
+  sticks out sideways. Each screen is drawn to `app/build/outputs/ui-gate/`; with `A1_VISUAL=1` (CI job `ui-visual`)
+  it is compared with the reviewed baseline in `app/src/test/ui-baselines/`. New baselines come from a `ci` run started
+  with `visual_candidates` and are committed only after a person has looked at every image.
+  `python -I tools/design_lint.py` checks that every color in `design/Theme.kt`, `colors.xml` and the tag palettes is
+  the pinned design-system token (or a reasoned exception in `design/token-map.json`), that no other color literals or
+  gradients exist, and the contrast of the color roles in both themes.
+  `python -I tools/quality_gate.py` runs all of it plus lint and every JVM test on the staged tree and writes
+  `.ui-quality/report.*`; `git config core.hooksPath .githooks` once makes commits and pushes check that report.
 - **Manual release matrix** (from the spec): small phone (360dp), large phone, 7–11" tablet, portrait and landscape, TalkBack, keyboard, notifications denied, airplane mode, DST change, low storage, fresh and upgraded installs.
 
 ## License

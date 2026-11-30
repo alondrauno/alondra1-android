@@ -1,0 +1,35 @@
+{
+  "$comment": "How the Android app's colors map to the pinned design system (design/tokens, AL1-SPEC-0014 §6). tools/design_lint.py checks every Brand value in design/Theme.kt, the colors in res/values/colors.xml and the tag palettes in features/tags/Tags.kt against this file, refuses color literals elsewhere, and checks the contrast of the Material color roles in both themes. 'name.theme' is a design-system color; an {value, reason} object is an exception (not in design system 1.0.0) that must carry its reason.",
+  "brand": {
+    "Page": "page.light", "Surface": "surface.light", "Subtle": "surface-subtle.light", "Hover": "hover.light",
+    "SelectedLight": "selected.light", "Text": "text.light", "Muted": "text-muted.light", "LineLight": "border.light",
+    "Link": "link.light", "Primary": "brand.light", "DangerLight": "danger.light", "StarLight": "warning.light", "OnBrand": "on-brand.light",
+    "Chrome": "page.dark", "Panel": "surface.dark", "Row": "surface-subtle.dark", "HoverDark": "hover.dark", "Line": "border.dark",
+    "TextDark": "text.dark", "MutedDark": "text-muted.dark", "Accent": "link.dark", "Selected": "selected.dark", "Warm": "warm.dark",
+    "Star": "warning.dark", "Overdue": "danger.dark", "OverdueLight": "danger.light",
+    "EventLight": {"value": "#3657D6", "reason": "Calendar event marker and bar (light); no event color in design system 1.0.0 (candidate)."},
+    "TaskLight": {"value": "#16803C", "reason": "Calendar task marker (light); candidate, close to success #1E7B34."},
+    "ProgressLight": {"value": "#3F55D6", "reason": "Small progress ring accent (light); candidate."},
+    "AccentStrong": {"value": "#7589FF", "reason": "Small progress ring accent (dark); candidate."},
+    "EventColor": {"value": "#6E8BFF", "reason": "Calendar event marker and bar (dark); candidate."},
+    "TaskColor": {"value": "#5FD08A", "reason": "Calendar task marker (dark); candidate, close to success #7BD88F."}
+  },
+  "resources": {
+    "chrome_dark": "page.dark",
+    "launcher_background": {"value": "#27243E", "reason": "Launcher icon background behind the logo (brand asset, not app UI)."}
+  },
+  "tags": {
+    "$comment": "Tag colors people choose: the same palettes as the Web app (alondra1-web design/token-map.json). Candidate group 'tag' (owner approval pending). 3:1 against the surface of each theme.",
+    "light": {"gray": "#6B7280", "red": "#C62828", "orange": "#C25400", "yellow": "#9A7400", "green": "#2E7D32", "teal": "#00796B", "blue": "#2F6FDE", "purple": "#7B3FC4", "pink": "#C2185B"},
+    "dark": {"gray": "#A0A7B3", "red": "#EF6B6B", "orange": "#F0A640", "yellow": "#E6C84F", "green": "#6FCF74", "teal": "#4FC3B5", "blue": "#6C9CF0", "purple": "#B28CF0", "pink": "#F06BA5"}
+  },
+  "contrast": {
+    "$comment": "Material color roles (from LightColors / DarkColors) that are drawn on each other, with the WCAG minimum.",
+    "text": [["onBackground", "background"], ["onSurface", "surface"], ["onSurface", "surfaceContainerLowest"], ["onSurface", "surfaceContainerLow"],
+             ["onSurface", "surfaceContainer"], ["onSurface", "surfaceContainerHigh"], ["onSurface", "surfaceContainerHighest"],
+             ["onSurfaceVariant", "surface"], ["onSurfaceVariant", "surfaceVariant"], ["onSurfaceVariant", "surfaceContainerLow"], ["onSurfaceVariant", "surfaceContainer"],
+             ["onPrimary", "primary"], ["onPrimaryContainer", "primaryContainer"], ["onSecondaryContainer", "secondaryContainer"],
+             ["primary", "surface"], ["primary", "surfaceContainerLow"], ["error", "surface"], ["error", "surfaceContainerLow"]],
+    "nonText": [["primary", "surfaceContainer"], ["tertiary", "surface"]]
+  }
+}

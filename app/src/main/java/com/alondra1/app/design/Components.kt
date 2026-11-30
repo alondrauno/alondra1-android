@@ -107,8 +107,8 @@ fun AppHeader(
             // Internal builds only; inline so it never shifts the header (spec §3.3).
             if (devBadge) {
                 Spacer(Modifier.width(Space.s))
-                Surface(color = Color(0xFFC2410C), shape = RoundedCornerShape(6.dp), modifier = Modifier.semantics { contentDescription = "Development build" }) {
-                    Text("DEV", color = Color.White, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp))
+                Surface(color = Brand.DangerLight, shape = RoundedCornerShape(6.dp), modifier = Modifier.semantics { contentDescription = "Development build" }) {
+                    Text("DEV", color = Brand.OnBrand, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp))
                 }
             }
             Spacer(Modifier.weight(1f))
