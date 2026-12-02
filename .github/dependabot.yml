@@ -1,5 +1,9 @@
 version: 2
+# One pull request per week with every update (closing it skips those versions).
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
+    groups:
+      all:
+        patterns: ["*"]
