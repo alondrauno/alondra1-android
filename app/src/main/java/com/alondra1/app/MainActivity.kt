@@ -16,7 +16,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val container = (application as HeyGendaApp).container
         if (savedInstanceState == null) {
-            shared(intent)?.let { intent = it }
             invite(intent)
         }
         setContent {
@@ -29,7 +28,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (invite(intent)) return // Lists opens on the invitation (AppNavigation follows SharedInvites)
-        newIntents.tryEmit(shared(intent) ?: intent)
+        newIntents.tryEmit(intent)
     }
 
     /**
@@ -44,13 +43,4 @@ class MainActivity : ComponentActivity() {
         return true
     }
 
-    /** Text or pictures shared to Hey Genda become a note, which then opens (as alondra1://note/{id}). */
-    private fun shared(intent: Intent?): Intent? {
-        if (intent?.action != Intent.ACTION_SEND && intent?.action != Intent.ACTION_SEND_MULTIPLE) return null
-        val container = (application as HeyGendaApp).container
-        val id = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching { com.alondra1.app.features.notes.ShareToNote.create(container, contentResolver, intent) }.getOrNull()
-        } ?: return null
-        return Intent(Intent.ACTION_VIEW, android.net.Uri.parse("alondra1://note/$id"), this, MainActivity::class.java)
-    }
 }

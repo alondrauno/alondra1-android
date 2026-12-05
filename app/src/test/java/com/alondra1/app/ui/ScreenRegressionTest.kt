@@ -33,8 +33,8 @@ import java.io.File
 import java.time.Duration
 
 /**
- * Dev-only spec AND-03 (review T1/U7): a small, focused screenshot and accessibility set for My Day, Planned, Lists,
- * Notes and a task's attachment detail, on a 360×640 dp phone.
+ * Dev-only spec AND-03 (review T1/U7): a small, focused screenshot and accessibility set for My Day, Planned, Lists and
+ * a task's attachment detail, on a 360×640 dp phone (no standalone Notes: Todo-first desktop spec §8).
  *
  * Accessibility is asserted on each screen: every control that can be tapped has a name a screen reader can say, and
  * a touch target of at least 48×48 dp. Screenshots are recorded to `app/build/outputs/screens/` (a CI artifact) for a
@@ -92,13 +92,6 @@ class ScreenRegressionTest {
         tab("Lists")
         waitFor("smart:Important")
         check("lists")
-    }
-
-    @Test fun notes() {
-        seed()
-        tab("Notes")
-        waitFor("note:Packing list")
-        check("notes")
     }
 
     @Test fun taskAttachmentDetail() {

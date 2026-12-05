@@ -4,7 +4,7 @@
 
 [![ci](https://github.com/alondrauno/heygenda-android/actions/workflows/ci.yml/badge.svg)](https://github.com/alondrauno/heygenda-android/actions/workflows/ci.yml)
 
-Personal **To-do**, **Notes** and **Calendar** for Android phones and tablets. Local-first: everything works offline, with no account, and stays on the device. Optional paid **Cloud Sync** uses the Hey Genda backend ([heygenda-backend](https://github.com/alondrauno/heygenda-backend)); see [Cloud account and sync](#cloud-account-and-sync).
+Personal **To-do** and **Calendar** for Android phones and tablets (standalone Notes and Mail are desktop modules). Local-first: everything works offline, with no account, and stays on the device. Optional paid **Cloud Sync** uses the Hey Genda backend ([heygenda-backend](https://github.com/alondrauno/heygenda-backend)); see [Cloud account and sync](#cloud-account-and-sync).
 
 Phase 1 scope and rules: [docs/CLIENT-REQUIREMENTS.md](docs/CLIENT-REQUIREMENTS.md). Every feature with its code, tests and status: [docs/FEATURE-MAP.md](docs/FEATURE-MAP.md). Not in this app: Mail, Contacts, task attachments (kept unchanged when synced), recurring events, system-calendar access. Task steps, repeats, start dates, several reminders, list groups and completion history work as on Windows (completion spec v1.1 §8.3).
 
@@ -39,7 +39,7 @@ Kotlin, Jetpack Compose with Material 3, single activity, Navigation Compose, MV
 | `data/settings/` | DataStore settings. |
 | `data/sync/` | Cloud Sync: `SyncEngine`, `WireMapper`, `OutboxRecorder`, `SyncWorker`. The free build uses `ChangeRecorder.LocalOnly`: nothing is queued or sent. |
 | `auth/` | Hey Genda account: API client, session, sign-in and the Account & Cloud settings section. |
-| `features/` | Screens and view models: `todo`, `notes` (list, rich editor, compare versions, share to note), `calendar` (including meeting notes), `search`, `settings`, `onboarding`. |
+| `features/` | Screens and view models: `todo`, `calendar`, `search`, `settings`, `onboarding`. |
 | `navigation/` | Bottom bar on phones, navigation rail from 600dp, list/detail panes from 840dp; `alondra1://task|note|event/{id}` deep links. |
 | `design/` | Brand tokens and the Material theme (dark by default, light, follow system). |
 
@@ -57,17 +57,11 @@ Same semantics as the Windows app ([shared task contract](https://github.com/alo
 - Complete, delete and restore offer **Undo**. Deletes are tombstones, so a future sync can't bring a task back.
 - New IDs are 32 lowercase hex characters (as on Windows), dates are date-only, and times are local wall-clock values.
 
-## Notes and Calendar
+## Calendar
 
-- **Notes** are rich text, edited with the same editor as the Windows app, so formatting is kept on both ([docs/NOTES.md](docs/NOTES.md)):
-  - fonts, sizes and colors, highlight, headings, alignment;
-  - lists and nested checklists;
-  - tables;
-  - pictures from the photo picker or shared from other apps.
-
-  Notes also have folders, Favorites, pinning, Archive and a 30-day Trash, plus full-text search. They autosave after a short pause and right away when you leave the note or the app goes to the background. A checklist item can become a task, and a note can link tasks and events.
-- **Meeting notes:** an event's screen has **Meeting notes**, which opens the note linked to the event or creates one from the same template as Windows.
-- **Sync conflicts:** when a note changed on two devices, both versions are kept, and a **Compare** screen lets you keep either one, combine both, or keep both.
+- **No standalone Notes** (Todo-first desktop spec §8): notes are an optional module of the Windows and Mac apps. Notes
+  written on this phone with an earlier version stay in its database and keep syncing, so they appear in the desktop
+  apps; nothing is deleted. Task notes are part of To-do and unchanged.
 - **Calendar** shows a month grid with a day panel, or an agenda for the next 60 days, filtered by Events, Tasks or Both. Task due dates are shown in their own color and open the task; they are never copied as events.
 - **Events:** timed events store UTC instants plus their time zone. All-day events store dates only (end inclusive), so they never shift between zones. The end must not be before the start. All-day reminders count from 09:00 on the start day.
 - The app does not read or write the system calendar and does not ask for calendar permission.
@@ -107,12 +101,12 @@ Signing in, plans and opt-in Cloud Sync are in **Settings → Account & Cloud**,
   - smart-view, Overdue and DST rules; note and event rules;
   - repositories on an in-memory Room database (transactions, list deletion, Undo, reminders, LIKE escaping);
   - persistence across a database restart, and the schema identity check;
-  - Robolectric Compose flows: quick add, complete and Undo; task edit; note autosave across activity recreation; event creation and validation; cross-module search; first run; tablet two-pane; light theme at 200% font.
+  - Robolectric Compose flows: quick add, complete and Undo; task edit; a remembered Notes tab opens My Day; event creation and validation; search finds tasks and never notes; first run; tablet two-pane; light theme at 200% font.
 - **JVM, notes and sync:** `RichNotesTest` (documents, pictures and limits, search, conflict resolution, meeting notes), `MigrationTest` (1→2, 2→3, 3→4), `SyncEngineTest` and `WireMapperTest` (contract behavior against MockWebServer).
-- **Instrumented** (`connectedDebugAndroidTest`): text-entry dialogs (create task from note, new list, add task from the calendar), and `DialogFlowsTest` with the real WebView editor: a Windows document opens and saves unchanged, checklist → task, linked task and event chips, delete confirmation, comparing and combining a note conflict, and meeting notes from an event. Robolectric can't idle a Compose `AlertDialog` that contains a text field and has no WebView, so these run on an emulator.
+- **Instrumented** (`connectedDebugAndroidTest`): `DialogFlowsTest` on an emulator: the tag picker on tasks, and an event without Meeting notes and no Notes tab. Robolectric can't idle a Compose `AlertDialog` that contains a text field, so these run on an emulator.
 - **UI quality gate** (AL1-SPEC-0014 §10; design system and policy in heygenda-strategy `design-system/` and `quality/`):
   `UiGateSmallPhoneTest`, `UiGateLargePhoneTest` and `UiGateLargeFontTest` (360 dp, 412 dp, 360 dp at 200 % font)
-  open My Day, Planned, the Planned calendar, Lists, a list, a task, Notes and Settings with the shared synthetic dataset,
+  open My Day, Planned, the Planned calendar, Lists, a list, a task and Settings with the shared synthetic dataset,
   in the light and the dark theme, and check that every control has a spoken name and a 48 dp target and that nothing
   sticks out sideways. Each screen is drawn to `app/build/outputs/ui-gate/`; with `A1_VISUAL=1` (CI job `ui-visual`)
   it is compared with the reviewed baseline in `app/src/test/ui-baselines/`. New baselines come from a `ci` run started

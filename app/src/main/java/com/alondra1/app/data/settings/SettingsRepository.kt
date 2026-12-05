@@ -23,7 +23,8 @@ enum class TimeFormat(val label: String) { SYSTEM("Follow system"), H12("12-hour
  * inside Lists. [parse] maps the destinations of earlier versions (To-do, Calendar) so the app reopens where it was.
  */
 enum class Tab(val route: String) {
-    MY_DAY("myday"), PLANNED("planned"), LISTS("lists"), NOTES("notes");
+    // No Notes tab (Todo-first desktop spec §8): a stored "NOTES" from an earlier version opens My Day.
+    MY_DAY("myday"), PLANNED("planned"), LISTS("lists");
 
     companion object {
         fun parse(stored: String?): Tab = when (stored) {

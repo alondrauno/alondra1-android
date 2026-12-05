@@ -27,10 +27,8 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.StickyNote2
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.StickyNote2
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.ui.Alignment
@@ -86,11 +84,6 @@ import com.alondra1.app.features.calendar.CalendarScreen
 import com.alondra1.app.features.calendar.CalendarViewModel
 import com.alondra1.app.features.calendar.EventEditorScreen
 import com.alondra1.app.features.calendar.EventEditorViewModel
-import com.alondra1.app.features.notes.NEW_NOTE
-import com.alondra1.app.features.notes.NoteEditorScreen
-import com.alondra1.app.features.notes.NoteEditorViewModel
-import com.alondra1.app.features.notes.NotesScreen
-import com.alondra1.app.features.notes.NotesViewModel
 import com.alondra1.app.features.onboarding.WelcomeScreen
 import com.alondra1.app.features.search.SearchScreen
 import com.alondra1.app.features.search.SearchViewModel
@@ -113,7 +106,6 @@ object Routes {
     const val MY_DAY = "myday"
     const val PLANNED = "planned"
     const val LISTS = "lists"
-    const val NOTES = "notes"
     /** A list or smart list opened from Lists: "v-<SmartView>" or "l-<list id>". */
     const val LIST = "list/{key}"
     fun list(selection: TodoSelection) = "list/" + when (selection) {
@@ -127,7 +119,6 @@ object Routes {
         else -> null
     }
     const val TASK = "task/{id}"
-    const val NOTE = "note/{id}"
     const val EVENT = "event/{id}"
     const val NEW_EVENT = "event-new?date={date}"
     const val SEARCH = "search"
@@ -136,22 +127,21 @@ object Routes {
     const val TAGS = "settings/tags"
     const val TAGGED = "tag/{id}"
     fun tagged(id: String) = "tag/$id"
-    const val NOTE_CONFLICT = "note-conflict/{issue}"
-    fun noteConflict(issueId: Long) = "note-conflict/$issueId"
     fun task(id: String) = "task/$id"
-    fun note(id: String) = "note/$id"
     fun event(id: String) = "event/$id"
     fun newEvent(date: LocalDate) = "event-new?date=$date"
 }
 
 private data class TopLevel(val tab: Tab, val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
 
-/** Exactly four primary destinations, in this order (Android UI spec §4). Outline icons; filled when selected. */
+/**
+ * Exactly three primary destinations, in this order (Android UI spec §4; no standalone Notes or Mail: Todo-first desktop
+ * spec §8). Outline icons; filled when selected.
+ */
 private val TOP_LEVEL = listOf(
     TopLevel(Tab.MY_DAY, "My Day", Icons.Outlined.WbSunny, Icons.Filled.WbSunny),
     TopLevel(Tab.PLANNED, "Planned", Icons.Outlined.CalendarMonth, Icons.Filled.CalendarMonth),
     TopLevel(Tab.LISTS, "Lists", Icons.AutoMirrored.Outlined.List, Icons.AutoMirrored.Filled.List),
-    TopLevel(Tab.NOTES, "Notes", Icons.Outlined.StickyNote2, Icons.Filled.StickyNote2),
 )
 
 /** Root composable: theme, first run, adaptive navigation. */
@@ -255,7 +245,7 @@ private fun AppScaffold(
 }
 
 /**
- * The compact bottom navigation (spec §4): four equal tabs with icon and label, a subtle lavender pill behind the
+ * The compact bottom navigation (spec §4): three equal tabs with icon and label, a subtle lavender pill behind the
  * selected icon plus a bolder label (not color alone), a stable 64 dp height above the system navigation bar.
  */
 @Composable
@@ -302,14 +292,12 @@ private fun BottomBar(route: String?, onSelect: (Tab) -> Unit) {
 private fun belongsTo(route: String): Tab? = when {
     route.startsWith("list") -> Tab.LISTS
     route.startsWith("task") -> Tab.MY_DAY
-    route.startsWith("note") -> Tab.NOTES
     route.startsWith("event") -> Tab.PLANNED
     else -> null
 }
 
 @Composable
 private fun AppNavHost(nav: NavHostController, container: AppContainer, start: String, twoPane: Boolean, accountSection: @Composable () -> Unit) {
-    CompositionLocalProvider(com.alondra1.app.features.notes.LocalOpenNoteConflict provides { nav.navigate(Routes.noteConflict(it)) }) {
     NavHost(navController = nav, startDestination = start) {
         composable(Routes.MY_DAY) {
             val vm: TodoViewModel = viewModel(key = "todo-myday") { TodoViewModel(container, TodoSelection.View(SmartView.MY_DAY)) }
@@ -355,43 +343,11 @@ private fun AppNavHost(nav: NavHostController, container: AppContainer, start: S
             val vm: TaskDetailViewModel = viewModel { TaskDetailViewModel(container, id) }
             TaskDetailScreen(vm, onClose = { nav.popBackStack() })
         }
-        composable(Routes.NOTES) {
-            val vm: NotesViewModel = viewModel { NotesViewModel(container) }
-            if (twoPane) {
-                var selected by rememberSaveable { mutableStateOf<String?>(null) }
-                var generation by rememberSaveable { mutableStateOf(0) }
-                Row(Modifier.fillMaxSize()) {
-                    Box(Modifier.weight(1f)) {
-                        NotesScreen(vm, onOpen = { selected = it; generation++ }, onSearch = { nav.navigate(Routes.SEARCH) },
-                            onSettings = { nav.navigate(Routes.SETTINGS) }, selectedId = selected)
-                    }
-                    VerticalDivider()
-                    Box(Modifier.width(460.dp).fillMaxHeight().testTag("detailPane")) {
-                        selected?.let { id ->
-                            val editor: NoteEditorViewModel = viewModel(key = "note-$id-$generation") { NoteEditorViewModel(container, createSavedStateHandle(), id) }
-                            NoteEditorScreen(editor, onClose = { selected = null }, showBack = false,
-                                onOpenTask = { nav.navigate(Routes.task(it)) }, onOpenEvent = { nav.navigate(Routes.event(it)) },
-                                // Close the pane first so it cannot show (or save) the version from before the choice.
-                                onCompare = { selected = null; nav.navigate(Routes.noteConflict(it)) })
-                        } ?: com.alondra1.app.ui.EmptyState(Icons.Outlined.StickyNote2, "No note selected", "Choose a note or start a new one.")
-                    }
-                }
-            } else {
-                NotesScreen(vm, onOpen = { nav.navigate(Routes.note(it)) }, onSearch = { nav.navigate(Routes.SEARCH) }, onSettings = { nav.navigate(Routes.SETTINGS) })
-            }
-        }
-        composable(Routes.NOTE, arguments = listOf(navArgument("id") { type = NavType.StringType }),
-            deepLinks = listOf(navDeepLink { uriPattern = "alondra1://note/{id}" })) { entry ->
-            val id = entry.arguments?.getString("id") ?: NEW_NOTE
-            val vm: NoteEditorViewModel = viewModel { NoteEditorViewModel(container, createSavedStateHandle(), id) }
-            NoteEditorScreen(vm, onClose = { nav.popBackStack() }, onOpenTask = { nav.navigate(Routes.task(it)) }, onOpenEvent = { nav.navigate(Routes.event(it)) },
-                onCompare = { nav.navigate(Routes.noteConflict(it)) })
-        }
         composable(Routes.EVENT, arguments = listOf(navArgument("id") { type = NavType.StringType }),
             deepLinks = listOf(navDeepLink { uriPattern = "alondra1://event/{id}" })) { entry ->
             val id = entry.arguments?.getString("id").orEmpty()
             val vm: EventEditorViewModel = viewModel { EventEditorViewModel(container, id, null) }
-            EventEditorScreen(vm, onClose = { nav.popBackStack() }, onMeetingNotes = { nav.navigate(Routes.note(it)) })
+            EventEditorScreen(vm, onClose = { nav.popBackStack() })
         }
         composable(Routes.NEW_EVENT, arguments = listOf(navArgument("date") { type = NavType.StringType; nullable = true })) { entry ->
             val date = entry.arguments?.getString("date")?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
@@ -400,8 +356,7 @@ private fun AppNavHost(nav: NavHostController, container: AppContainer, start: S
         }
         composable(Routes.SEARCH) {
             val vm: SearchViewModel = viewModel { SearchViewModel(container) }
-            SearchScreen(vm, onBack = { nav.popBackStack() }, onTask = { nav.navigate(Routes.task(it)) },
-                onNote = { nav.navigate(Routes.note(it)) }, onEvent = { nav.navigate(Routes.event(it)) })
+            SearchScreen(vm, onBack = { nav.popBackStack() }, onTask = { nav.navigate(Routes.task(it)) }, onEvent = { nav.navigate(Routes.event(it)) })
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(onBack = { nav.popBackStack() }, accountSection = accountSection, onBackground = { nav.navigate(Routes.BACKGROUND) },
@@ -412,21 +367,11 @@ private fun AppNavHost(nav: NavHostController, container: AppContainer, start: S
         }
         composable(Routes.TAGGED, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
             com.alondra1.app.features.tags.TaggedItemsScreen(entry.arguments?.getString("id").orEmpty(), onBack = { nav.popBackStack() },
-                onTask = { nav.navigate(Routes.task(it)) }, onNote = { nav.navigate(Routes.note(it)) }, onEvent = { nav.navigate(Routes.event(it)) })
+                onTask = { nav.navigate(Routes.task(it)) }, onEvent = { nav.navigate(Routes.event(it)) })
         }
         composable(Routes.BACKGROUND) {
             com.alondra1.app.features.settings.BackgroundScreen(onBack = { nav.popBackStack() })
         }
-        composable(Routes.NOTE_CONFLICT, arguments = listOf(navArgument("issue") { type = NavType.LongType })) { entry ->
-            com.alondra1.app.features.notes.NoteConflictScreen(container, entry.arguments?.getLong("issue") ?: 0L, onClose = { nav.popBackStack() },
-                onResolved = { id ->
-                    // Leave the compare screen and the note opened before it, then show the result fresh.
-                    nav.popBackStack()
-                    if (nav.currentDestination?.route == Routes.NOTE) nav.popBackStack()
-                    if (id != null) nav.navigate(Routes.note(id))
-                })
-        }
-    }
     }
 }
 

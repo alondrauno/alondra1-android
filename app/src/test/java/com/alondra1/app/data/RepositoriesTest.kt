@@ -160,10 +160,10 @@ class RepositoriesTest {
         val t = c.todo.addTask("Hidden rent"); c.todo.deleteTask(t.id)
         val results = c.search.search("100%")
         assertEquals(listOf("Pay 100% of rent"), results.tasks.map { it.title })
-        assertEquals(1, c.search.search("_name").notes.size)
+        // Notes are kept and synced but not searched: no standalone Notes on Android (Todo-first desktop spec §8).
+        assertTrue(c.search.search("_name").isEmpty)
         val rent = c.search.search("rent")
         assertEquals(2, rent.tasks.size)
-        assertEquals(1, rent.notes.size)
         assertEquals("a\\%b\\_c\\\\", SearchRepository.escapeLike("a%b_c\\"))
     }
 
