@@ -15,7 +15,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.Circle
-import androidx.compose.material.icons.outlined.StickyNote2
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,7 +39,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.alondra1.app.AppContainer
 import com.alondra1.app.data.repository.SearchResults
-import com.alondra1.app.domain.NoteRules
 import com.alondra1.app.ui.EmptyState
 import com.alondra1.app.ui.Format
 import kotlinx.coroutines.FlowPreview
@@ -62,7 +60,7 @@ class SearchViewModel(private val container: AppContainer) : ViewModel() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onTask: (String) -> Unit, onNote: (String) -> Unit, onEvent: (String) -> Unit) {
+fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onTask: (String) -> Unit, onEvent: (String) -> Unit) {
     val query by viewModel.query.collectAsStateWithLifecycle()
     val results by viewModel.results.collectAsStateWithLifecycle()
     val focus = remember { FocusRequester() }
@@ -73,7 +71,7 @@ fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onTask: (String
             title = {
                 TextField(
                     value = query, onValueChange = { viewModel.query.value = it }, singleLine = true,
-                    placeholder = { Text("Search tasks, notes, events") },
+                    placeholder = { Text("Search tasks and events") },
                     trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { viewModel.query.value = "" }) { Icon(Icons.Filled.Close, "Clear") } },
                     colors = TextFieldDefaults.colors(focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
                         focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent),
@@ -82,7 +80,7 @@ fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onTask: (String
             },
         )
         when {
-            query.isBlank() -> EmptyState(Icons.Filled.Search, "Search everything", "Tasks, notes and events on this device. Works offline.")
+            query.isBlank() -> EmptyState(Icons.Filled.Search, "Search everything", "Tasks and events on this device. Works offline.")
             results.isEmpty -> EmptyState(Icons.Filled.Search, "No matches", "Nothing found for \"${query.trim()}\".")
             else -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), modifier = Modifier.testTag("searchResults")) {
                 if (results.tasks.isNotEmpty()) {
@@ -93,17 +91,6 @@ fun SearchScreen(viewModel: SearchViewModel, onBack: () -> Unit, onTask: (String
                             headlineContent = { Text(task.title) },
                             supportingContent = task.dueDate?.let { { Text("Due " + Format.relativeDate(it, viewModel.today())) } },
                             modifier = Modifier.clickable { onTask(task.id) }.testTag("result:task:${task.title}"),
-                        )
-                    }
-                }
-                if (results.notes.isNotEmpty()) {
-                    item { Header("Notes") }
-                    items(results.notes, key = { "n" + it.id }) { note ->
-                        ListItem(
-                            leadingContent = { Icon(Icons.Outlined.StickyNote2, null) },
-                            headlineContent = { Text(NoteRules.displayTitle(note)) },
-                            supportingContent = NoteRules.preview(note).takeIf { it.isNotEmpty() }?.let { { Text(it, maxLines = 1) } },
-                            modifier = Modifier.clickable { onNote(note.id) }.testTag("result:note:${NoteRules.displayTitle(note)}"),
                         )
                     }
                 }

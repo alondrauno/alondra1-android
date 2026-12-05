@@ -46,7 +46,6 @@ fun CloudAccountSection(container: AppContainer) {
     val pending by remember { container.db.sync().observePending() }.collectAsStateWithLifecycle(initialValue = 0)
     val issues by remember { container.db.sync().observeIssues() }.collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
-    val openConflict = com.alondra1.app.features.notes.LocalOpenNoteConflict.current
     var signingIn by rememberSaveable { mutableStateOf(false) }
     var plan by remember { mutableStateOf<Entitlements?>(null) }
     var planError by remember { mutableStateOf<String?>(null) }
@@ -141,8 +140,8 @@ fun CloudAccountSection(container: AppContainer) {
                     supportingContent = { Text(issue.message) },
                     trailingContent = {
                         androidx.compose.foundation.layout.Row {
-                            // A note conflict: compare both versions and choose (Notes spec 10.2).
-                            if (issue.copyId != null) TextButton(onClick = { openConflict(issue.id) }, modifier = Modifier.testTag("compareIssue")) { Text("Compare") }
+                            // A note conflict keeps both versions; they are compared in the desktop app (no Notes here:
+                            // Todo-first desktop spec §8).
                             TextButton(onClick = { scope.launch { container.db.sync().dismissIssue(issue.id) } }) { Text("OK") }
                         }
                     },

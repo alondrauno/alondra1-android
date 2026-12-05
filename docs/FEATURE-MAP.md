@@ -16,7 +16,7 @@ A complete, structured list of what the Android app does: high-level **capabilit
 | --- | --- | --- | --- |
 | 1 | [App shell and navigation](#1-app-shell-and-navigation-shell) | Tabs, adaptive panes, deep links, onboarding, search | `navigation/AppNavigation.kt`, `MainActivity.kt`, `features/search`, `features/onboarding` |
 | 2 | [To-do](#2-to-do-todo) | Tasks, lists, smart views, quick add, reminders, undo | `features/todo`, `data/repository/TodoRepository.kt`, `domain/TaskRules.kt` |
-| 3 | [Notes](#3-notes-note) | Organization, rich editor, pictures, saving, search, links, sharing, sync conflicts | `features/notes`, `data/repository/NotesRepository.kt`, `NoteAssets.kt`, `domain/NoteMerge.kt` |
+| 3 | [Notes](#3-notes-note) | Removed from the app (Todo-first desktop spec §8); note data still syncs | `features/notes`, `data/repository/NotesRepository.kt`, `NoteAssets.kt`, `domain/NoteMerge.kt` |
 | 4 | [Calendar](#4-calendar-cal) | Month and agenda views, events, task dates, meeting notes | `features/calendar`, `data/repository/CalendarRepository.kt`, `domain/EventRules.kt` |
 | 4b | [Tags](#4b-tags-tag) | One tag across tasks, notes and events; picker, filters, Settings → Tags, sync | `features/tags`, `data/repository/TagRepository.kt`, `domain/TagRules.kt` |
 | 5 | [Reminders and notifications](#5-reminders-and-notifications-rem) | Channels, scheduling, permission, privacy | `data/notifications` |
@@ -33,11 +33,11 @@ Code: `navigation/AppNavigation.kt` (`Routes`, `AppNavHost`, `LocalOpenNoteConfl
 
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
-| SHELL-NAV-01 | Four tabs: My Day, Planned, Lists, Notes (compact bottom bar, hidden with the keyboard); the calendar is Planned's Calendar view | Done | Earlier tab choices (To-do, Calendar) are migrated. |
+| SHELL-NAV-01 | Three tabs: My Day, Planned, Lists (compact bottom bar, hidden with the keyboard); the calendar is Planned's Calendar view. No standalone Notes or Mail (Todo-first desktop spec §8) | Done | Earlier tab choices (To-do, Calendar, Notes) are migrated; Notes opens My Day. `AppFlowsTest.bottomNavigationHasTheThreeDestinationsInOrder`. |
 | SHELL-NAV-02 | Bottom bar on phones, navigation rail from 600 dp, list/detail panes from 840 dp | Done | |
 | SHELL-NAV-03 | Deep links `alondra1://task|note|event/{id}` | Done | |
 | SHELL-ONB-01 | First run: welcome, optionally start with example tasks | Done | `features/onboarding/WelcomeScreen.kt`. |
-| SHELL-SRCH-01 | One search across tasks, notes (full text) and events | Done | `features/search`, `data/repository/SearchRepository.kt`. |
+| SHELL-SRCH-01 | One search across tasks and events (notes are not searched or shown) | Done | `features/search`, `data/repository/SearchRepository.kt`. |
 | SHELL-UNDO-01 | Snackbar Undo for complete, delete, trash | Done | |
 
 ## 2. To-do (`TODO`)
@@ -72,70 +72,76 @@ Code: `features/todo/` (`TodoScreen`, `TodoViewModel`, `TaskDetailScreen`), `dat
 
 ## 3. Notes (`NOTE`)
 
-Code: `features/notes/` (`NotesScreens.kt`: list, folders, editor screens, view models; `RichNoteEditor.kt`: WebView bridge; `NoteConflictScreen.kt`; `ShareToNote.kt`), `data/repository/NotesRepository.kt`, `data/repository/NoteAssets.kt`, `domain/NoteRules.kt`, `domain/NoteMerge.kt`, editor bundle `app/src/main/assets/notes-editor` (built in heygenda-backend `contract/notes-editor`). Room: `notes`, `note_folders`, `note_assets`, FTS4 `notes_fts`. Tests: `RichNotesTest`, `MigrationTest`, `DialogFlowsTest`. Docs: [NOTES.md](NOTES.md).
+**Removed from Android on 2026-12-05 (Todo-first desktop spec §8):** standalone Notes are an optional module of the
+Windows and Mac apps only. Android shows no Notes tab, note screens, note search results, note links in Tags, Meeting
+notes on events, share-to-note or note-conflict Compare; `alondra1://note/{id}` is no longer handled. Note records,
+folders and their pictures stay in the database and keep syncing (pictures of notes from other devices are no longer
+downloaded), so nothing is lost. The rows below record what the removed screens did.
+
+Code (data only): `data/repository/NotesRepository.kt`, `data/repository/NoteAssets.kt`, `domain/NoteRules.kt`, `domain/NoteMerge.kt`, editor bundle `app/src/main/assets/notes-editor` (built in heygenda-backend `contract/notes-editor`). Room: `notes`, `note_folders`, `note_assets`, FTS4 `notes_fts`. Tests: `RichNotesTest`, `MigrationTest`, `DialogFlowsTest`. Docs: [NOTES.md](NOTES.md).
 
 ### NOTE-ORG: Organization
 
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
-| NOTE-ORG-02 | Views: All notes, Favorites, folders, Archive, Trash (chooser with counts) | Done | |
-| NOTE-ORG-03 | New note (starts in the current folder or as a favorite) | Done | |
-| NOTE-ORG-04 | Favorite, pin, archive | Done | |
-| NOTE-ORG-05 | Move to a folder (menu) | Done | No drag and drop. |
-| NOTE-ORG-06 | Folders: new, rename, delete (notes kept) by long-press | Done | |
-| NOTE-ORG-07 | Nested folders UI | Gap | Nested folders from Windows are kept. |
-| NOTE-ORG-08 | Trash with Undo; restore; delete permanently (asks); empty (asks); 30-day retention | Done | Retention is not configurable. |
-| NOTE-ORG-09 | Sort by last edited, created, title | Done | |
-| NOTE-ORG-10 | List previews, dates, picture thumbnails | Done | |
+| NOTE-ORG-02 | Views: All notes, Favorites, folders, Archive, Trash (chooser with counts) | Removed | |
+| NOTE-ORG-03 | New note (starts in the current folder or as a favorite) | Removed | |
+| NOTE-ORG-04 | Favorite, pin, archive | Removed | |
+| NOTE-ORG-05 | Move to a folder (menu) | Removed | No drag and drop. |
+| NOTE-ORG-06 | Folders: new, rename, delete (notes kept) by long-press | Removed | |
+| NOTE-ORG-07 | Nested folders UI | Removed | Nested folders from Windows are kept. |
+| NOTE-ORG-08 | Trash with Undo; restore; delete permanently (asks); empty (asks); 30-day retention | Removed | Retention is not configurable. |
+| NOTE-ORG-09 | Sort by last edited, created, title | Removed | |
+| NOTE-ORG-10 | List previews, dates, picture thumbnails | Removed | |
 
 ### NOTE-EDIT: Editor
 
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
-| NOTE-EDIT-01 | Same rich editor as Windows in the system WebView (touch layout, toolbar above the keyboard) | Done | All formatting of NOTE-EDIT/LIST/TBL on Windows. |
-| NOTE-EDIT-08 | Unknown content kept; newer schema opens read-only | Done | |
-| NOTE-EDIT-12 | Fallback plain-text editor without a working WebView; rich notes then read-only | Done | |
-| NOTE-LIST-03 | Checklist item → task, linked | Done | |
-| NOTE-TBL-04 | Column resizing by touch | Gap | Widths from Windows are kept. |
+| NOTE-EDIT-01 | Same rich editor as Windows in the system WebView (touch layout, toolbar above the keyboard) | Removed | All formatting of NOTE-EDIT/LIST/TBL on Windows. |
+| NOTE-EDIT-08 | Unknown content kept; newer schema opens read-only | Removed | |
+| NOTE-EDIT-12 | Fallback plain-text editor without a working WebView; rich notes then read-only | Removed | |
+| NOTE-LIST-03 | Checklist item → task, linked | Removed | |
+| NOTE-TBL-04 | Column resizing by touch | Removed | Widths from Windows are kept. |
 
 ### NOTE-PIC: Pictures
 
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
-| NOTE-PIC-01 | Add from the system photo picker, by paste, or the share sheet | Done | No drag and drop. |
-| NOTE-PIC-02 | PNG, JPEG, GIF, WebP checked from the bytes; stored once by SHA-256 in `files/notes-assets` | Done | |
-| NOTE-PIC-05 | Limits: 20 MB per picture, 100 MB per note | Done | |
-| NOTE-PIC-06 | Loading web pictures pasted into a note | Gap | |
+| NOTE-PIC-01 | Add from the system photo picker, by paste, or the share sheet | Removed | No drag and drop. |
+| NOTE-PIC-02 | PNG, JPEG, GIF, WebP checked from the bytes; stored once by SHA-256 in `files/notes-assets` | Removed | |
+| NOTE-PIC-05 | Limits: 20 MB per picture, 100 MB per note | Removed | |
+| NOTE-PIC-06 | Loading web pictures pasted into a note | Removed | |
 
 ### NOTE-SAVE, NOTE-SRCH
 
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
-| NOTE-SAVE-01 | Autosave about 0.45 s after typing stops | Done | |
-| NOTE-SAVE-02 | Immediate save on back, leaving the note, app going to the background | Done | |
-| NOTE-SAVE-04 | 2 MB limit for text and tables | Done | |
-| NOTE-SRCH-01 | Full-text search (FTS4, prefix per word) | Done | Also in the global search. |
+| NOTE-SAVE-01 | Autosave about 0.45 s after typing stops | Removed | |
+| NOTE-SAVE-02 | Immediate save on back, leaving the note, app going to the background | Removed | |
+| NOTE-SAVE-04 | 2 MB limit for text and tables | Removed | |
+| NOTE-SRCH-01 | Full-text search (FTS4, prefix per word) | Removed | Also in the global search. |
 
 ### NOTE-LINK and sharing
 
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
-| NOTE-LINK-01 | Link a task or an event (**Link a task or event**) | Done | No contacts or mail on Android. |
-| NOTE-LINK-02 | Link chips open the task or event; × removes the link | Done | |
-| NOTE-LINK-04 | Meeting notes from an event | Done | See CAL-MEET-01. |
-| NOTE-SHARE-01 | Share text or pictures from other apps → new note | Done | `ShareToNote.kt`, manifest `SEND` filters. |
-| NOTE-SHARE-02 | Share a note as text | Done | |
-| NOTE-IO-01 | Export as HTML or Markdown; import | Gap | Windows only. |
+| NOTE-LINK-01 | Link a task or an event (**Link a task or event**) | Removed | No contacts or mail on Android. |
+| NOTE-LINK-02 | Link chips open the task or event; × removes the link | Removed | |
+| NOTE-LINK-04 | Meeting notes from an event | Removed | See CAL-MEET-01. |
+| NOTE-SHARE-01 | Share text or pictures from other apps → new note | Removed | `ShareToNote.kt`, manifest `SEND` filters. |
+| NOTE-SHARE-02 | Share a note as text | Removed | |
+| NOTE-IO-01 | Export as HTML or Markdown; import | Removed | Windows only. |
 
 ### NOTE-SYNC: Sync and conflicts
 
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
-| NOTE-SYNC-01 | Notes, folders and pictures sync | Done | |
-| NOTE-SYNC-02 | Conflicts keep both; the sync issue remembers the conflict copy (`copyId`) | Done | Room schema 4. |
-| NOTE-SYNC-03 | Banner above the note; **Compare** in Settings → Sync issues | Done | |
-| NOTE-SYNC-04 | Compare screen: both versions with lines only in one version marked | Done | `NoteConflictScreen.kt`. |
-| NOTE-SYNC-05 | Keep other device's, keep this device's, combine both, keep both | Done | Same rules as Windows (`NoteMerge`). |
+| NOTE-SYNC-01 | Notes, folders and pictures sync | Removed | |
+| NOTE-SYNC-02 | Conflicts keep both; the sync issue remembers the conflict copy (`copyId`) | Removed | Room schema 4. |
+| NOTE-SYNC-03 | Banner above the note; **Compare** in Settings → Sync issues | Removed | |
+| NOTE-SYNC-04 | Compare screen: both versions with lines only in one version marked | Removed | `NoteConflictScreen.kt`. |
+| NOTE-SYNC-05 | Keep other device's, keep this device's, combine both, keep both | Removed | Same rules as Windows (`NoteMerge`). |
 
 ## 4. Calendar (`CAL`)
 

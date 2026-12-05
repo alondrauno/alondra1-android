@@ -2,15 +2,14 @@ package com.alondra1.app.data.repository
 
 import com.alondra1.app.data.local.AppDatabase
 import com.alondra1.app.data.local.EventEntity
-import com.alondra1.app.data.local.NoteEntity
 import com.alondra1.app.data.local.TaskEntity
 
-data class SearchResults(val tasks: List<TaskEntity>, val notes: List<NoteEntity>, val events: List<EventEntity>) {
-    val isEmpty get() = tasks.isEmpty() && notes.isEmpty() && events.isEmpty()
-    companion object { val EMPTY = SearchResults(emptyList(), emptyList(), emptyList()) }
+data class SearchResults(val tasks: List<TaskEntity>, val events: List<EventEntity>) {
+    val isEmpty get() = tasks.isEmpty() && events.isEmpty()
+    companion object { val EMPTY = SearchResults(emptyList(), emptyList()) }
 }
 
-/** Offline search across modules; deleted items never appear. */
+/** Offline search across tasks and events; deleted items never appear. Notes are a desktop module (Todo-first desktop spec §8). */
 class SearchRepository(private val db: AppDatabase) {
     suspend fun search(query: String, limitPerModule: Int = 50): SearchResults {
         val q = query.trim()
@@ -18,7 +17,6 @@ class SearchRepository(private val db: AppDatabase) {
         val pattern = "%" + escapeLike(q) + "%"
         return SearchResults(
             tasks = db.tasks().search(pattern, limitPerModule),
-            notes = db.notes().search(pattern, limitPerModule),
             events = db.events().search(pattern, limitPerModule),
         )
     }

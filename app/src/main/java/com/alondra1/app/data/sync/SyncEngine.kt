@@ -183,7 +183,8 @@ class SyncEngine(
                 push(s.tenantId)
                 pull(s.tenantId)
                 mergeDuplicateTags()
-                downloadAssets(s.tenantId)
+                // Note pictures are not downloaded: no Notes here (Todo-first desktop spec §8). Pictures of notes
+                // written on this phone before still upload with their note.
                 refreshTaskFileLimits(s.tenantId)
                 // Conflict copies are created while pushing: send them in this same run, not at the next sync.
                 if (sync.outbox().any { !it.attempted }) push(s.tenantId)
@@ -330,16 +331,6 @@ class SyncEngine(
         val tenant = s.tenantId?.takeIf { s.signedIn && s.syncEnabled && api.configured } ?: return false
         val bytes = api.getBytes("/v1/task-files/$sha", tenant) ?: return false
         return store.addDownloaded(sha, bytes, mediaType)
-    }
-
-    /** Pictures of notes from other devices (a batch per run; the rest next time). */
-    private suspend fun downloadAssets(tenantId: String) {
-        val store = assets ?: return
-        for (missing in db.noteAssets().missing(MAX_DOWNLOADS)) {
-            val bytes = try { api.getBytes("/v1/note-assets/${missing.sha256}", tenantId) } catch (e: ApiException) { if (e.isNetwork) throw e else continue }
-            if (bytes == null) { db.noteAssets().put(missing.copy(present = true, mimeType = "gone")); continue } // deleted in the cloud: stop asking
-            store.addDownloaded(missing.sha256, bytes)
-        }
     }
 
     /** Builds create/patch/delete for the item's current local state; null when there is nothing to send. */

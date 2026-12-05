@@ -1,5 +1,8 @@
 # Notes on Android
 
+> **Removed from the app on 2026-12-05** (Todo-first desktop spec §8: standalone Notes are a desktop module). The
+> data model below is still in the database and still syncs; the editor, screens and sharing described here are gone.
+
 Rich-text notes, compatible with the Windows app.
 
 - **Editor.** The shared [notes editor](https://github.com/alondrauno/heygenda-backend/tree/main/contract/notes-editor) (heygenda-backend `contract/notes-editor`) bundle runs in the system WebView:

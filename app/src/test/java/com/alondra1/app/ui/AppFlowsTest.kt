@@ -60,15 +60,18 @@ class AppFlowsTest {
         rule.onNodeWithTag("tab:My Day").assertIsSelected()
     }
 
-    /** Android UI spec §4, §14: exactly My Day, Planned, Lists, Notes, in that order; no To-do, Important or Calendar tab. */
-    @Test fun bottomNavigationHasTheFourDestinationsInOrder() {
+    /**
+     * Android UI spec §4, §14: exactly My Day, Planned, Lists, in that order; no To-do, Important or Calendar tab, and no
+     * standalone Notes or Mail (Todo-first desktop spec §8).
+     */
+    @Test fun bottomNavigationHasTheThreeDestinationsInOrder() {
         waitFor("bottomNav")
         val tabs = rule.onAllNodes(hasTestTag("bottomNav")).fetchSemanticsNodes().single()
         val labels = rule.onAllNodes(androidx.compose.ui.test.hasAnyAncestor(hasTestTag("bottomNav")) and androidx.compose.ui.test.hasClickAction())
             .fetchSemanticsNodes().map { it.config[androidx.compose.ui.semantics.SemanticsProperties.TestTag] }
-        assertEquals(listOf("tab:My Day", "tab:Planned", "tab:Lists", "tab:Notes"), labels)
+        assertEquals(listOf("tab:My Day", "tab:Planned", "tab:Lists"), labels)
         assertTrue(tabs.size.height > 0)
-        listOf("tab:To-do", "tab:Important", "tab:Calendar").forEach { assertTrue(rule.onAllNodes(hasTestTag(it)).fetchSemanticsNodes().isEmpty()) }
+        listOf("tab:To-do", "tab:Important", "tab:Calendar", "tab:Notes", "tab:Mail").forEach { assertTrue(rule.onAllNodes(hasTestTag(it)).fetchSemanticsNodes().isEmpty()) }
     }
 
     @Test fun importantIsInListsAndTheCalendarInPlanned() {
@@ -195,21 +198,13 @@ class AppFlowsTest {
         waitFor("task:Draft title v2")
     }
 
-    @Test fun noteAutosavesAndSurvivesRecreation() {
-        waitFor("tab:Notes")
-        rule.onNodeWithTag("tab:Notes").performClick()
-        waitFor("newNote")
-        rule.onNodeWithTag("newNote").performClick()
-        waitFor("noteBody")
-        rule.onNodeWithTag("noteTitle").performTextInput("Packing list")
-        rule.onNodeWithTag("noteBody").performTextInput("passport\ncharger")
-        waitUntil { runBlocking { container.db.notes().search("%passport%", 5).isNotEmpty() } }
-
-        rule.activityRule.scenario.recreate()
-        waitFor("noteBody")
-        rule.onNodeWithText("Packing list").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Back").performClick()
-        waitFor("note:Packing list")
+    /** A version that remembered the Notes tab as the last one opens My Day now; the note itself is kept. */
+    @Test fun aRememberedNotesTabOpensMyDay() {
+        runBlocking { container.notes.save("n", "Packing list", "passport") }
+        assertEquals(com.alondra1.app.data.settings.Tab.MY_DAY, com.alondra1.app.data.settings.Tab.parse("NOTES"))
+        waitFor("viewSelector")
+        rule.onNodeWithTag("viewSelector").assertTextContains("My Day")
+        assertEquals(1, runBlocking { container.db.notes().search("%passport%", 5).size })
     }
 
     private fun openCalendar() {
@@ -247,7 +242,8 @@ class AppFlowsTest {
         rule.onNodeWithText("Add a title").assertIsDisplayed()
     }
 
-    @Test fun searchFindsTasksNotesAndEvents() {
+    /** Search finds tasks; a synced note is kept but never shown (Todo-first desktop spec §8). */
+    @Test fun searchFindsTasksButNoNotes() {
         runBlocking {
             container.todo.addTask("Alpha task")
             container.notes.save("n", "Alpha note", "")
@@ -257,7 +253,8 @@ class AppFlowsTest {
         waitFor("searchField")
         rule.onNodeWithTag("searchField").performTextInput("alpha")
         waitFor("result:task:Alpha task")
-        rule.onNodeWithTag("result:note:Alpha note").assertIsDisplayed()
+        assertTrue(rule.onAllNodes(hasTestTag("result:note:Alpha note")).fetchSemanticsNodes().isEmpty())
+        assertTrue(rule.onAllNodes(hasText("Alpha note")).fetchSemanticsNodes().isEmpty())
         rule.onNodeWithTag("result:task:Alpha task").performClick()
         waitFor("taskTitle")
     }

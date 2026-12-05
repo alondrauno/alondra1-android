@@ -95,7 +95,6 @@ abstract class UiGateTest(private val device: String) {
         tab("Lists"); scrollTo("destinations", "list:Summer vacation"); tap("list:Summer vacation")
         scrollTo("taskList", "task:Make a packing list"); tap("task:Make a packing list"); waitFor("taskTitle")
     }
-    @Test fun notes() = screen("notes") { tab("Notes"); waitFor("note:Packing ideas") }
     @Test fun settings() = screen("settings") {
         waitFor("tab:My Day")
         rule.onNodeWithContentDescription("Account and settings").performClick()

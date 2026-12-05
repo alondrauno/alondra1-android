@@ -179,22 +179,24 @@ fun TagPickerDialog(tags: List<TagEntity>, selected: Set<String>, onDismiss: () 
     )
 }
 
-/** Live items per tag and type: links to deleted items are not counted (the cloud removes them with the item). */
+/**
+ * Live items per tag and type: links to deleted items are not counted (the cloud removes them with the item). Notes and
+ * mail belong to the desktop apps (Todo-first desktop spec §8): their links are counted, not opened.
+ */
 @Composable
 private fun rememberUsage(): Triple<List<TagEntity>, Map<String, Map<String, Int>>, LiveItems> {
     val container = LocalContainer.current
     val (tags, links) = rememberTags()
     val tasks by remember(container) { container.todo.observeTasks() }.collectAsStateWithLifecycle(initialValue = emptyList())
-    val notes by remember(container) { container.notes.observeNotes() }.collectAsStateWithLifecycle(initialValue = emptyList())
     val events by remember(container) { container.calendar.observeEvents() }.collectAsStateWithLifecycle(initialValue = emptyList())
-    val live = LiveItems(tasks.associate { it.id to it.title }, notes.associate { it.id to NoteRules.displayTitle(it) }, events.associate { it.id to it.title }, links)
+    val live = LiveItems(tasks.associate { it.id to it.title }, events.associate { it.id to it.title }, links)
     val counts = links.filter { live.exists(it) }.groupBy { it.tagId }.mapValues { (_, l) -> l.groupingBy { it.objectType }.eachCount() }
     return Triple(tags, counts, live)
 }
 
-private class LiveItems(val tasks: Map<String, String>, val notes: Map<String, String>, val events: Map<String, String>, val links: List<TagLinkEntity>) {
+private class LiveItems(val tasks: Map<String, String>, val events: Map<String, String>, val links: List<TagLinkEntity>) {
     fun exists(l: TagLinkEntity) = when (l.objectType) {
-        TagRules.TASK -> l.objectRef in tasks; TagRules.NOTE -> l.objectRef in notes; TagRules.EVENT -> l.objectRef in events; else -> true
+        TagRules.TASK -> l.objectRef in tasks; TagRules.EVENT -> l.objectRef in events; else -> true
     }
 }
 
@@ -214,7 +216,7 @@ fun TagsScreen(onBack: () -> Unit, onShowItems: (String) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(title = { Text("Tags") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 32.dp)) {
-            Text("Tags label tasks, notes and events across modules (and mail in the Windows app). They sync with Cloud Sync.",
+            Text("Tags label tasks and events (and notes and mail in the desktop apps). They sync with Cloud Sync.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it.take(TagRules.MAX_NAME) }, singleLine = true, label = { Text("New tag") },
@@ -270,28 +272,31 @@ fun TagsScreen(onBack: () -> Unit, onShowItems: (String) -> Unit) {
     }
 }
 
-/** Everything with one tag, across To-do, Notes and Calendar; mail tagged on Windows is counted. */
+/** Everything with one tag, across To-do and Calendar; notes and mail tagged in the desktop apps are counted. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TaggedItemsScreen(tagId: String, onBack: () -> Unit, onTask: (String) -> Unit, onNote: (String) -> Unit, onEvent: (String) -> Unit) {
+fun TaggedItemsScreen(tagId: String, onBack: () -> Unit, onTask: (String) -> Unit, onEvent: (String) -> Unit) {
     val (tags, counts, live) = rememberUsage()
     val tag = tags.firstOrNull { it.id == tagId }
     val mine = live.links.filter { it.tagId == tagId && live.exists(it) }
     fun of(type: String, names: Map<String, String>) = mine.filter { it.objectType == type }.mapNotNull { l -> names[l.objectRef]?.let { l.objectRef to it } }
-    val sections = listOf(Triple("Tasks", of(TagRules.TASK, live.tasks), onTask), Triple("Notes", of(TagRules.NOTE, live.notes), onNote), Triple("Events", of(TagRules.EVENT, live.events), onEvent))
+    val sections = listOf(Triple("Tasks", of(TagRules.TASK, live.tasks), onTask), Triple("Events", of(TagRules.EVENT, live.events), onEvent))
     val mail = counts[tagId]?.get(TagRules.MAIL) ?: 0
+    val notes = counts[tagId]?.get(TagRules.NOTE) ?: 0
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(title = { Text(tag?.let { "#${it.name}" } ?: "Tag") }, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 32.dp)) {
             if (tag == null) { Text("This tag no longer exists. It may have been deleted on another device."); return@Column }
-            if (sections.all { it.second.isEmpty() } && mail == 0) Text("Nothing has this tag yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (sections.all { it.second.isEmpty() } && mail == 0 && notes == 0) Text("Nothing has this tag yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             sections.filter { it.second.isNotEmpty() }.forEach { (title, items, open) ->
                 Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
                 Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
                     Column { items.forEach { (id, label) -> ListItem(headlineContent = { Text(label) }, modifier = Modifier.clickable { open(id) }.testTag("tagged:$label")) } }
                 }
             }
+            if (notes > 0) Text(if (notes == 1) "1 note with this tag is in the desktop app (Notes)." else "$notes notes with this tag are in the desktop app (Notes).",
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp))
             if (mail > 0) Text(if (mail == 1) "1 message with this tag is in the Windows app (mail stays on that PC)." else "$mail messages with this tag are in the Windows app (mail stays on that PC).",
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 16.dp))
         }
