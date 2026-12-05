@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-open class Alondra1App : Application() {
+open class HeyGendaApp : Application() {
     /** Replaceable before first use (Robolectric tests install an in-memory container). */
     lateinit var container: AppContainer
 

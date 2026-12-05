@@ -12,7 +12,7 @@ import androidx.compose.runtime.Composable
 @Composable
 fun LocalOnlyAccountSection() {
     ListItem(
-        headlineContent = { Text("Using Alondra1 locally") },
+        headlineContent = { Text("Using Hey Genda locally") },
         supportingContent = { Text("No account is needed. To-do, Notes and Calendar are free and work offline.") },
     )
     HorizontalDivider()

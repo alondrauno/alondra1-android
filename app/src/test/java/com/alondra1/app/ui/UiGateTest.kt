@@ -19,7 +19,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.alondra1.app.Alondra1App
+import com.alondra1.app.HeyGendaApp
 import com.alondra1.app.MainActivity
 import com.alondra1.app.TestApp
 import com.alondra1.app.data.settings.ThemeMode
@@ -36,7 +36,7 @@ import java.time.Duration
 import kotlin.math.abs
 
 /**
- * UI quality gate for Android (AL1-SPEC-0014 §10–§12; alondra1-strategy quality/TEST-MATRIX.md): every main screen in
+ * UI quality gate for Android (AL1-SPEC-0014 §10–§12; heygenda-strategy quality/TEST-MATRIX.md): every main screen in
  * the light and the dark theme, on a small phone, a large phone and a small phone with the largest font size, with the
  * shared synthetic dataset. On each screen:
  *
@@ -55,7 +55,7 @@ import kotlin.math.abs
 abstract class UiGateTest(private val device: String) {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
-    private val container get() = (rule.activity.application as Alondra1App).container
+    private val container get() = (rule.activity.application as HeyGendaApp).container
     private fun idle(ms: Long = 100) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
 
     private fun waitFor(tag: String) = try {

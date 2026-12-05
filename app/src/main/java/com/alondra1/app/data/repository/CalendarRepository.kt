@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
 
 class InvalidEventException(val error: EventError) : IllegalArgumentException(error.message)
 
-/** Local Alondra1 events. No system calendar access and no calendar permission. */
+/** Local Hey Genda events. No system calendar access and no calendar permission. */
 class CalendarRepository(
     private val db: AppDatabase,
     private val time: TimeSource,

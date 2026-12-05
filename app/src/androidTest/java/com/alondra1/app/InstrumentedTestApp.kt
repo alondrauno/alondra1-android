@@ -7,7 +7,7 @@ import com.alondra1.app.data.notifications.RecordingReminderScheduler
 import com.alondra1.app.data.settings.SettingsRepository
 import kotlinx.coroutines.runBlocking
 
-class InstrumentedTestApp : Alondra1App() {
+class InstrumentedTestApp : HeyGendaApp() {
     override fun onCreate() {
         container = AppContainer(
             db = Room.inMemoryDatabaseBuilder(this, AppDatabase::class.java).build(),

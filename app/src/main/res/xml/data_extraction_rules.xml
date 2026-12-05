@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12+. Product decision (README → Data safety):
-     * Google cloud backup: nothing. OS backups are not Alondra1 Cloud Sync and must not upload personal content.
+     * Google cloud backup: nothing. OS backups are not Hey Genda Cloud Sync and must not upload personal content.
      * Device-to-device transfer: tasks, notes, events and settings move to the new phone; shared preferences
        (where account tokens live) are not included, so tokens never move. -->
 <data-extraction-rules>

@@ -80,7 +80,7 @@ import com.alondra1.app.auth.CloudAccountSection
 import com.alondra1.app.auth.LocalOnlyAccountSection
 import com.alondra1.app.data.settings.Settings
 import com.alondra1.app.data.settings.Tab
-import com.alondra1.app.design.Alondra1Theme
+import com.alondra1.app.design.HeyGendaTheme
 import com.alondra1.app.domain.SmartView
 import com.alondra1.app.features.calendar.CalendarScreen
 import com.alondra1.app.features.calendar.CalendarViewModel
@@ -156,14 +156,14 @@ private val TOP_LEVEL = listOf(
 
 /** Root composable: theme, first run, adaptive navigation. */
 @Composable
-fun Alondra1Root(
+fun HeyGendaRoot(
     container: AppContainer,
     newIntents: Flow<Intent> = emptyFlow(),
     accountSection: @Composable () -> Unit = { if (container.cloud != null) CloudAccountSection(container) else LocalOnlyAccountSection() },
 ) {
     val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
     val loaded = settings ?: return
-    Alondra1Theme(loaded.theme) {
+    HeyGendaTheme(loaded.theme) {
         val snackbar = remember { SnackbarHostState() }
         CompositionLocalProvider(LocalContainer provides container, LocalSnackbar provides snackbar, LocalTimeFormat provides loaded.timeFormat) {
             // The workspace background is drawn on the plain background color, behind every screen.

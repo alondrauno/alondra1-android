@@ -1,0 +1,116 @@
+{
+  "entries": [
+    {
+      "path": "*",
+      "match": "alondrauno",
+      "reason": "GitHub organisation kept (D-021)",
+      "compatibility": "repository and release URLs",
+      "removal": "owner renames the organisation"
+    },
+    {
+      "path": "*",
+      "match": "alondra://(task/?)?|\"alondra\"|\\balondra(?=:// links)",
+      "reason": "note-link scheme stored inside note documents (alondra://task/<id>) and the editor's allowed link protocols",
+      "compatibility": "every note written by any client before and after the rename",
+      "removal": "never (data format); a new scheme would be added alongside"
+    },
+    {
+      "path": "*",
+      "match": "(assets|editor)\\.alondra1\\.invalid",
+      "reason": "placeholder hosts the notes editor maps to local files; stored in note documents",
+      "compatibility": "notes with pictures written before the rename",
+      "removal": "never (data format)"
+    },
+    {
+      "path": "*",
+      "match": "alondra1\\\\?\\.dev",
+      "reason": "live DEV zone until heygenda.dev is delegated (MANUAL_ACTIONS MA-2); clients accept both zones",
+      "compatibility": "installed Dev clients and current DNS",
+      "removal": "Dev cutover to heygenda.dev"
+    },
+    {
+      "path": "*",
+      "match": "alondra1\\.discovery/v[12]",
+      "reason": "signed discovery schema id",
+      "compatibility": "installed clients compare it exactly",
+      "removal": "a new schema version adopted by every supported client"
+    },
+    {
+      "path": "*",
+      "match": "com[./]alondra1[./]app(\\.dev)?",
+      "reason": "Android applicationId, namespace and Kotlin package (D-021)",
+      "compatibility": "an installed app is identified by its id: a new id is a different app without the user's data",
+      "removal": "never for installed apps"
+    },
+    {
+      "path": "tools/design_lint.py",
+      "match": "\"alondra1\" / \"app\"",
+      "reason": "source path of the retained Kotlin package",
+      "compatibility": "same as the package",
+      "removal": "never"
+    },
+    {
+      "path": "*",
+      "match": "alondra1-api",
+      "reason": "discovery endpoint service name checked by installed clients",
+      "compatibility": "signed discovery manifests",
+      "removal": "discovery schema v2"
+    },
+    {
+      "path": "app/build.gradle.kts",
+      "match": "keyAlias = \"alondra1-dev\"",
+      "reason": "alias inside the existing Dev signing key",
+      "compatibility": "a newer Dev APK must install over the previous one",
+      "removal": "never (key)"
+    },
+    {
+      "path": "*",
+      "match": "alondra1-dev(?=[\\\\\"'`:/ ),]|$)",
+      "reason": "Dev link scheme registered by installed Dev apps (shared-list invitations)",
+      "compatibility": "Web and email links that open the installed Dev app",
+      "removal": "Dev data migration"
+    },
+    {
+      "path": "*",
+      "match": "alondra1://|android:scheme=\\\"alondra1\\\"|\\balondra1(?= scheme)",
+      "reason": "internal deep-link scheme stored in scheduled reminders and notifications",
+      "compatibility": "reminders scheduled by an installed app",
+      "removal": "never for installed apps"
+    },
+    {
+      "path": "*",
+      "match": "alondra1\\.db",
+      "reason": "Room database file name",
+      "compatibility": "users' local data",
+      "removal": "never (data)"
+    },
+    {
+      "path": "*",
+      "match": "alondra1-(sync-soon|sync-periodic|reminder|task-|telemetry)",
+      "reason": "WorkManager unique work names and tags, SharedPreferences name",
+      "compatibility": "work scheduled and settings stored by installed apps",
+      "removal": "never for installed apps"
+    },
+    {
+      "path": "*",
+      "match": "ALONDRA1_(?=[A-Z_$]*)[A-Z_$]*|ALONDRA1_\\*",
+      "reason": "signing environment variables and GitHub secrets before the rename; HEYGENDA_* is read first",
+      "compatibility": "existing repository secrets",
+      "removal": "owner adds HEYGENDA_* secrets and deletes the old ones"
+    },
+    {
+      "path": "*",
+      "match": "Alondra1-dev\\.apk(\\.sha256)?",
+      "reason": "published Dev APK name before the rename; the same APK is also uploaded under it",
+      "compatibility": "download links already shared with testers",
+      "removal": "no link uses the old name"
+    },
+    {
+      "path": "app/src/*/java/com/alondra1/app/cloud/*",
+      "match": "alondra1\\.com|\\(\\?:heygenda\\|alondra1\\)",
+      "reason": "environment guard: the old zones stay recognised so a Dev build never talks to the old prod zone and accepts the old Dev zone",
+      "compatibility": "Dev zone alondra1.dev until the cutover; alondra1.com was the planned prod zone",
+      "removal": "Dev cutover to heygenda.dev"
+    }
+  ]
+}

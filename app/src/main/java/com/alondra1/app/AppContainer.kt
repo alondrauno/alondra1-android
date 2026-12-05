@@ -30,11 +30,11 @@ class AppContainer(
     /** Optional cloud (null in local-only builds and in most tests). */
     val cloud: Cloud? = null,
     /** Where note pictures are stored (files/notes-assets in the app). */
-    assetsDir: java.io.File = java.io.File(System.getProperty("java.io.tmpdir"), "alondra1-notes-assets"),
+    assetsDir: java.io.File = java.io.File(System.getProperty("java.io.tmpdir"), "heygenda-notes-assets"),
     /** API endpoints (signed discovery and failover, or a fixed development address); null without cloud. */
     val endpoints: com.alondra1.app.cloud.discovery.CloudEndpoints? = null,
     /** Where the user's own background picture is stored (files/backgrounds in the app). */
-    backgroundsDir: java.io.File = java.io.File(System.getProperty("java.io.tmpdir"), "alondra1-backgrounds"),
+    backgroundsDir: java.io.File = java.io.File(System.getProperty("java.io.tmpdir"), "heygenda-backgrounds"),
     /** Where files attached to tasks are stored (files/task-files in the app). */
     taskFilesDir: java.io.File = java.io.File(System.getProperty("java.io.tmpdir"), "alondra1-task-files-" + java.util.UUID.randomUUID()),
     /** Optional usage statistics (off unless the person turns them on); in memory and never sent in tests. */

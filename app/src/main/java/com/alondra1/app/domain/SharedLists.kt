@@ -9,7 +9,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.longOrNull
 
 /**
- * Shared lists (shared lists spec V2.1 §3; alondra1-backend contract/openapi.yaml, tag shared-lists): lists shared
+ * Shared lists (shared lists spec V2.1 §3; heygenda-backend contract/openapi.yaml, tag shared-lists): lists shared
  * between registered people, free, outside every space. The server decides every permission; these rules only shape
  * the screen. Shared tasks have no attachments.
  */

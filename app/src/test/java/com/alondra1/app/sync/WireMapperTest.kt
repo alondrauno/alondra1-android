@@ -19,7 +19,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 
 class WireMapperTest {
-    /** The Windows golden fixture (contract/fixtures, mirrored from alondra1-windows). */
+    /** The Windows golden fixture (contract/fixtures, mirrored from heygenda-windows). */
     private val windowsTask: JsonObject = WireMapper.json.parseToJsonElement(
         """{"id":"t-win","listId":"l1","title":"Pay rent","notes":"","completed":false,"important":false,"position":3,
            "createdUtc":"2026-11-01T08:00:00+00:00","modifiedUtc":"2026-11-02T08:00:00+00:00","dueDate":"2026-11-30",
@@ -65,7 +65,7 @@ class WireMapperTest {
 
     @Test fun matchesTheSharedNoteAndEventSchemas() {
         // The committed schemas list the allowed properties; the mapper must not send anything else.
-        val schemaDir = File("../../alondra1-backend/contract/schemas").takeIf { it.exists() } ?: return
+        val schemaDir = File("../../heygenda-backend/contract/schemas").takeIf { it.exists() } ?: return
         fun props(name: String) = WireMapper.json.parseToJsonElement(File(schemaDir, name).readText()).jsonObject["properties"]!!.jsonObject.keys
         val note = WireMapper.note(com.alondra1.app.data.local.NoteEntity(id = "n", title = "t", body = "b", createdUtc = Instant.EPOCH, modifiedUtc = Instant.EPOCH))
         assertTrue(props("notes-v1.schema.json").containsAll(note.keys))

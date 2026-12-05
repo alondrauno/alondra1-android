@@ -12,7 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.alondra1.app.TestApp
 import com.alondra1.app.TestSupport
-import com.alondra1.app.navigation.Alondra1Root
+import com.alondra1.app.navigation.HeyGendaRoot
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -28,7 +28,7 @@ class TabletAndOnboardingTest {
 
     @Test fun firstRunOffersEmptyStartOrExamples() {
         val c = TestSupport.container()
-        rule.setContent { Alondra1Root(c) }
+        rule.setContent { HeyGendaRoot(c) }
         rule.waitUntilAtLeastOneExists(hasTestTag("startExamples"), 5_000)
         rule.onNodeWithTag("startExamples").performClick()
         rule.waitUntilAtLeastOneExists(hasTestTag("task:Buy groceries"), 5_000)
@@ -37,7 +37,7 @@ class TabletAndOnboardingTest {
 
     @Test fun startingEmptyCreatesNoDemoData() {
         val c = TestSupport.container()
-        rule.setContent { Alondra1Root(c) }
+        rule.setContent { HeyGendaRoot(c) }
         rule.waitUntilAtLeastOneExists(hasTestTag("startEmpty"), 5_000)
         rule.onNodeWithTag("startEmpty").performClick()
         rule.waitUntilAtLeastOneExists(hasText("Nothing planned for today"), 5_000)
@@ -49,7 +49,7 @@ class TabletAndOnboardingTest {
     fun tabletUsesRailAndTwoPanes() {
         val c = TestSupport.container()
         runBlocking { c.settings.setOnboardingComplete(); c.todo.addTask("Tablet task", view = com.alondra1.app.domain.SmartView.MY_DAY) }
-        rule.setContent { Alondra1Root(c) }
+        rule.setContent { HeyGendaRoot(c) }
         rule.waitUntilAtLeastOneExists(hasTestTag("navRail"), 5_000)
         rule.onNodeWithTag("detailPane").assertIsDisplayed()
         rule.onNodeWithText("No task selected").assertIsDisplayed()

@@ -45,7 +45,7 @@ import java.util.concurrent.TimeUnit
 @RunWith(AndroidJUnit4::class)
 class DialogFlowsTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
-    private val container get() = (rule.activity.application as Alondra1App).container
+    private val container get() = (rule.activity.application as HeyGendaApp).container
     private val json = Json
 
     private val png = android.util.Base64.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC", android.util.Base64.DEFAULT)
@@ -94,7 +94,7 @@ class DialogFlowsTest {
     }
 
     private fun flushed(web: WebView): JsonObject? {
-        val raw = js(web, "window.alondra && window.alondra.editor ? window.alondra.flush() : null")
+        val raw = js(web, "window.heygenda && window.heygenda.editor ? window.heygenda.flush() : null")
         if (raw == "null") return null
         return json.parseToJsonElement((json.parseToJsonElement(raw) as JsonPrimitive).content).jsonObject
     }
@@ -120,7 +120,7 @@ class DialogFlowsTest {
         rule.waitUntil(10_000) { js(web, "(document.querySelector('.a1-img-wrap img')||{}).naturalWidth || 0") == "1" }
 
         // An edit is saved when leaving the note; everything else stays as it was.
-        js(web, "alondra.editor.commands.insertContentAt(alondra.editor.state.doc.content.size - 1, ' (edited on Android)')")
+        js(web, "heygenda.editor.commands.insertContentAt(heygenda.editor.state.doc.content.size - 1, ' (edited on Android)')")
         InstrumentationRegistry.getInstrumentation().runOnMainSync { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.waitUntil(10_000) { runBlocking { container.notes.getNote("n1")!!.docJson!!.contains("edited on Android") } }
         val saved = json.parseToJsonElement(container.let { runBlocking { it.notes.getNote("n1")!!.docJson!! } }).jsonObject
@@ -136,7 +136,7 @@ class DialogFlowsTest {
         openNote("Chores")
         val web = webView()
         rule.waitUntil(20_000) { flushed(web) != null }
-        js(web, """(function(){ const e = alondra.editor; let pos = -1;
+        js(web, """(function(){ const e = heygenda.editor; let pos = -1;
             e.state.doc.descendants((n, p) => { if (pos < 0 && n.isText && n.text === 'Call the plumber') pos = p + 2; return pos < 0; });
             e.commands.setTextSelection(pos); document.querySelector('[data-bar="task"] [data-id="task"]').click(); })()""")
         rule.waitUntil(10_000) { runBlocking { container.db.tasks().all() }.any { it.title == "Call the plumber" && it.sourceNoteId == "n2" } }

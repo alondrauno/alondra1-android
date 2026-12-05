@@ -17,7 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.alondra1.app.Alondra1App
+import com.alondra1.app.HeyGendaApp
 import com.alondra1.app.MainActivity
 import com.alondra1.app.TestApp
 import com.alondra1.app.domain.SmartView
@@ -47,7 +47,7 @@ import java.time.Duration
 class ScreenRegressionTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
-    private val container get() = (rule.activity.application as Alondra1App).container
+    private val container get() = (rule.activity.application as HeyGendaApp).container
     private fun waitUntil(condition: () -> Boolean) = rule.waitUntil(5_000) {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
         condition()

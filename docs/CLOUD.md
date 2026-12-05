@@ -1,4 +1,4 @@
-# Alondra1 cloud on Android (optional)
+# Hey Genda cloud on Android (optional)
 
 The app works fully without an account. **Settings → Account & Cloud** is shown only when the build has an API address.
 
@@ -8,7 +8,7 @@ The app works fully without an account. **Settings → Account & Cloud** is show
 ## What it does
 
 - **Sign-in.** You sign in with a 6-digit code sent by email; there is no password. Tokens are kept in EncryptedSharedPreferences.
-- **Plans.** The server's entitlements decide what is allowed. Payment is a placeholder; see alondra1-backend `docs/BILLING_SPEC.md`.
+- **Plans.** The server's entitlements decide what is allowed. Payment is a placeholder; see heygenda-backend `docs/BILLING_SPEC.md`.
 - **Cloud Sync:**
   - **What syncs:** tasks, lists, notes, note folders, note pictures and calendar events, with the same protocol as the Windows app. List groups are not synced on Android.
   - **Turning it on.** You see a merge preview first. Nothing is replaced or deleted, and the device's never-synced default list hands its tasks over to the cloud default list.
@@ -33,4 +33,4 @@ The app works fully without an account. **Settings → Account & Cloud** is show
 ## Tests
 
 - `SyncEngineTest` and `WireMapperTest` (JVM, MockWebServer) cover the contract behaviour, including a note conflict that is then combined. All features: [FEATURE-MAP.md](FEATURE-MAP.md).
-- To check against a real backend, run the devserver (`go run ./cmd/devserver -addr 127.0.0.1:8080 -dir .dev -grant-paid` in alondra1-backend), install the debug build on an emulator, and sign in. The codes are written to `.dev/codes.json` instead of being emailed.
+- To check against a real backend, run the devserver (`go run ./cmd/devserver -addr 127.0.0.1:8080 -dir .dev -grant-paid` in heygenda-backend), install the debug build on an emulator, and sign in. The codes are written to `.dev/codes.json` instead of being emailed.

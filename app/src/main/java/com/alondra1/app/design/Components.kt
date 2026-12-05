@@ -102,9 +102,9 @@ fun AppHeader(
             if (onBack != null) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
             } else {
-                Image(painterResource(R.drawable.alondra1_logo), contentDescription = null, modifier = Modifier.size(22.dp))
+                Image(painterResource(R.drawable.heygenda_logo), contentDescription = null, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(Space.s))
-                Text("Alondra1", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Hey Genda", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             // Internal builds only; inline so it never shifts the header (spec §3.3).
             if (devBadge) {

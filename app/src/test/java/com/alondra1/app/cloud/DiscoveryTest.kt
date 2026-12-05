@@ -72,14 +72,21 @@ class DiscoveryTest {
     }
 
     @Test fun environmentsNeverMix() {
-        assertTrue(DiscoveryManifest.hostAllowed("prod", "eu1-api.alondra1.com"))
-        assertFalse(DiscoveryManifest.hostAllowed("prod", "eu1.api.alondra1.com"))
+        assertTrue(DiscoveryManifest.hostAllowed("prod", "eu1-api.heygenda.com"))
+        assertFalse(DiscoveryManifest.hostAllowed("prod", "eu1.api.heygenda.com"))
         assertFalse(DiscoveryManifest.hostAllowed("prod", "api.alondra1.dev"))
-        assertFalse(DiscoveryManifest.hostAllowed("dev", "api.alondra1.com"))
+        assertFalse(DiscoveryManifest.hostAllowed("dev", "api.heygenda.com"))
         assertTrue(BuildEnvironment.allowsAddress("http://10.0.2.2:8080", "prod"))
         assertFalse(BuildEnvironment.allowsAddress("https://api.alondra1.dev", "prod"))
+        assertFalse(BuildEnvironment.allowsAddress("https://api.heygenda.com", "dev"))
+        assertFalse(BuildEnvironment.allowsAddress("http://api.heygenda.com", "prod"))
+        // The Dev zone moves to heygenda.dev (AL1-SPEC-0017) while alondra1.dev keeps serving; both are Dev.
+        assertTrue(DiscoveryManifest.hostAllowed("dev", "api.heygenda.dev"))
+        assertTrue(DiscoveryManifest.hostAllowed("dev", "eu1-api.alondra1.dev"))
+        assertFalse(DiscoveryManifest.hostAllowed("prod", "api.heygenda.dev"))
+        assertFalse(BuildEnvironment.allowsAddress("https://api.heygenda.dev", "prod"))
+        assertTrue(BuildEnvironment.allowsAddress("https://api.heygenda.dev", "dev"))
         assertFalse(BuildEnvironment.allowsAddress("https://api.alondra1.com", "dev"))
-        assertFalse(BuildEnvironment.allowsAddress("http://api.alondra1.com", "prod"))
     }
 
     private class MemoryCache : DiscoveryCache {
@@ -95,7 +102,7 @@ class DiscoveryTest {
 
     private fun client(primary: MockWebServer, mirror: MockWebServer, cache: DiscoveryCache, bootstrapUntil: Instant = fixtureNow.plusSeconds(86_400)) =
         DiscoveryClient("prod", trust, listOf(primary.url("/manifest.json").toString(), mirror.url("/manifest.json").toString()), cache,
-            listOf(DiscoveryEndpoint("bootstrap", "https://api.alondra1.com", "eu1", 0)), bootstrapUntil, { fixtureNow })
+            listOf(DiscoveryEndpoint("bootstrap", "https://api.heygenda.com", "eu1", 0)), bootstrapUntil, { fixtureNow })
 
     private fun serve(case: String): (RecordedRequest) -> MockResponse = { r ->
         MockResponse().setBody(okio.Buffer().write(fixture(if (r.path!!.endsWith(".sig")) "$case/manifest.json.sig" else "$case/manifest.json")))

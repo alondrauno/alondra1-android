@@ -20,7 +20,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.alondra1.app.Alondra1App
+import com.alondra1.app.HeyGendaApp
 import com.alondra1.app.MainActivity
 import com.alondra1.app.TestApp
 import com.alondra1.app.data.settings.ThemeMode
@@ -42,7 +42,7 @@ import org.robolectric.annotation.Config
 class AppFlowsTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
-    private val container get() = (rule.activity.application as Alondra1App).container
+    private val container get() = (rule.activity.application as HeyGendaApp).container
     /** Waits while advancing Robolectric's main-looper clock, so debounces (autosave, search) actually fire. */
     private fun waitUntil(condition: () -> Boolean) = rule.waitUntil(5_000) {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
@@ -282,7 +282,7 @@ class AppFlowsTest {
         waitForText("Copied. Paste them into your feedback.")
         val copied = (RuntimeEnvironment.getApplication().getSystemService(android.content.ClipboardManager::class.java))
             .primaryClip!!.getItemAt(0).text.toString()
-        assertTrue(copied, copied.startsWith("Alondra1 for Android ") && copied.contains("Changes waiting to sync: "))
+        assertTrue(copied, copied.startsWith("Hey Genda for Android ") && copied.contains("Changes waiting to sync: "))
         assertTrue("no email address in diagnostics", !copied.contains("@"))
         val dev = com.alondra1.app.BuildConfig.ENVIRONMENT == "dev"
         assertEquals(dev, rule.onAllNodes(hasTestTag("sendFeedback")).fetchSemanticsNodes().isNotEmpty())

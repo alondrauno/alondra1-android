@@ -1,9 +1,9 @@
-# Feature map: Alondra1 for Android
+# Feature map: Hey Genda for Android
 
 A complete, structured list of what the Android app does: high-level **capabilities**, the **features** inside each, and every **atomic feature** (one behavior you can test). Each feature names the code that implements it, the tests that cover it and the document that explains it. Use it to plan and add a feature **without scanning the code**: find the closest existing feature, follow its pointers, and use the [recipes](#recipes-adding-a-feature) at the end.
 
 - User-facing description: [README](../README.md), [NOTES.md](NOTES.md), [CLOUD.md](CLOUD.md). Scope rules: [CLIENT-REQUIREMENTS.md](CLIENT-REQUIREMENTS.md).
-- The same capabilities on Windows and in the backend: [alondra1-windows FEATURE-MAP](https://github.com/alondrauno/alondra1-windows/blob/main/docs/FEATURE-MAP.md) and [alondra1-backend FEATURE-MAP](https://github.com/alondrauno/alondra1-backend/blob/main/docs/FEATURE-MAP.md) (cross-platform parity table). IDs for shared features match the Windows map (`TODO-…`, `NOTE-…`, `SYNC-…`).
+- The same capabilities on Windows and in the backend: [heygenda-windows FEATURE-MAP](https://github.com/alondrauno/heygenda-windows/blob/main/docs/FEATURE-MAP.md) and [heygenda-backend FEATURE-MAP](https://github.com/alondrauno/heygenda-backend/blob/main/docs/FEATURE-MAP.md) (cross-platform parity table). IDs for shared features match the Windows map (`TODO-…`, `NOTE-…`, `SYNC-…`).
 - Keep this file current: a change that adds, removes or changes a user-visible behavior updates its row here in the same commit.
 
 **Status:** **Done**: implemented and tested. **Partial**: works with a stated limit. **Gap**: known missing piece.
@@ -20,7 +20,7 @@ A complete, structured list of what the Android app does: high-level **capabilit
 | 4 | [Calendar](#4-calendar-cal) | Month and agenda views, events, task dates, meeting notes | `features/calendar`, `data/repository/CalendarRepository.kt`, `domain/EventRules.kt` |
 | 4b | [Tags](#4b-tags-tag) | One tag across tasks, notes and events; picker, filters, Settings → Tags, sync | `features/tags`, `data/repository/TagRepository.kt`, `domain/TagRules.kt` |
 | 5 | [Reminders and notifications](#5-reminders-and-notifications-rem) | Channels, scheduling, permission, privacy | `data/notifications` |
-| 6 | [Alondra1 account and cloud](#6-alondra1-account-and-cloud-cloud) | Sign-in, plan, devices | `auth/` |
+| 6 | [Hey Genda account and cloud](#6-heygenda-account-and-cloud-cloud) | Sign-in, plan, devices | `auth/` |
 | 7 | [Cloud Sync](#7-cloud-sync-sync) | Enable and merge, outbox, push and pull, conflicts, pictures, worker | `data/sync/` |
 | 8 | [Settings, appearance and data](#8-settings-appearance-and-data-set) | Settings, theme, local data deletion, backup rules | `features/settings`, `data/settings`, `design/Theme.kt` |
 | 9 | [Build and quality](#9-build-and-quality-ops) | Builds, signing, free vs. cloud builds, CI, schema check | `app/build.gradle.kts`, `.github/workflows` |
@@ -42,7 +42,7 @@ Code: `navigation/AppNavigation.kt` (`Routes`, `AppNavHost`, `LocalOpenNoteConfl
 
 ## 2. To-do (`TODO`)
 
-Code: `features/todo/` (`TodoScreen`, `TodoViewModel`, `TaskDetailScreen`), `data/repository/TodoRepository.kt`, `domain/TaskRules.kt`, `data/local/Entities.kt` (`TaskEntity`, `TaskListEntity`). Tests: `TaskRulesTest`, `RepositoriesTest`, `AppFlowsTest`, `DialogFlowsTest`. Contract: alondra1-backend `contract/schemas/todo-v1.schema.json`.
+Code: `features/todo/` (`TodoScreen`, `TodoViewModel`, `TaskDetailScreen`), `data/repository/TodoRepository.kt`, `domain/TaskRules.kt`, `data/local/Entities.kt` (`TaskEntity`, `TaskListEntity`). Tests: `TaskRulesTest`, `RepositoriesTest`, `AppFlowsTest`, `DialogFlowsTest`. Contract: heygenda-backend `contract/schemas/todo-v1.schema.json`.
 
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
@@ -72,7 +72,7 @@ Code: `features/todo/` (`TodoScreen`, `TodoViewModel`, `TaskDetailScreen`), `dat
 
 ## 3. Notes (`NOTE`)
 
-Code: `features/notes/` (`NotesScreens.kt`: list, folders, editor screens, view models; `RichNoteEditor.kt`: WebView bridge; `NoteConflictScreen.kt`; `ShareToNote.kt`), `data/repository/NotesRepository.kt`, `data/repository/NoteAssets.kt`, `domain/NoteRules.kt`, `domain/NoteMerge.kt`, editor bundle `app/src/main/assets/notes-editor` (built in alondra1-backend `contract/notes-editor`). Room: `notes`, `note_folders`, `note_assets`, FTS4 `notes_fts`. Tests: `RichNotesTest`, `MigrationTest`, `DialogFlowsTest`. Docs: [NOTES.md](NOTES.md).
+Code: `features/notes/` (`NotesScreens.kt`: list, folders, editor screens, view models; `RichNoteEditor.kt`: WebView bridge; `NoteConflictScreen.kt`; `ShareToNote.kt`), `data/repository/NotesRepository.kt`, `data/repository/NoteAssets.kt`, `domain/NoteRules.kt`, `domain/NoteMerge.kt`, editor bundle `app/src/main/assets/notes-editor` (built in heygenda-backend `contract/notes-editor`). Room: `notes`, `note_folders`, `note_assets`, FTS4 `notes_fts`. Tests: `RichNotesTest`, `MigrationTest`, `DialogFlowsTest`. Docs: [NOTES.md](NOTES.md).
 
 ### NOTE-ORG: Organization
 
@@ -139,7 +139,7 @@ Code: `features/notes/` (`NotesScreens.kt`: list, folders, editor screens, view 
 
 ## 4. Calendar (`CAL`)
 
-Code: `features/calendar/CalendarScreens.kt` (`CalendarScreen`, `EventEditorScreen`, `EventEditorViewModel`), `data/repository/CalendarRepository.kt`, `domain/EventRules.kt`, `EventEntity`. Tests: `NoteAndEventRulesTest`, `RepositoriesTest`, `AppFlowsTest`, `DialogFlowsTest`. Contract: alondra1-backend `contract/schemas/calendar-v1.schema.json`.
+Code: `features/calendar/CalendarScreens.kt` (`CalendarScreen`, `EventEditorScreen`, `EventEditorViewModel`), `data/repository/CalendarRepository.kt`, `domain/EventRules.kt`, `EventEntity`. Tests: `NoteAndEventRulesTest`, `RepositoriesTest`, `AppFlowsTest`, `DialogFlowsTest`. Contract: heygenda-backend `contract/schemas/calendar-v1.schema.json`.
 
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
@@ -156,7 +156,7 @@ Code: `features/calendar/CalendarScreens.kt` (`CalendarScreen`, `EventEditorScre
 
 ### 4b. Tags (`TAG`)
 
-FEATURES_EXTENSION Part B §2. Code: `domain/TagRules.kt`, `data/local/TagEntities.kt` (schema 7), `data/repository/TagRepository.kt`, `features/tags/Tags.kt`; sync kinds `tag` and `tag_link` in `data/sync/SyncEngine.kt`. Tests: `TagsTest`, `SyncEngineTest`, `MigrationTest`, `AppFlowsTest`, `DialogFlowsTest`. Contract: alondra1-backend `contract/schemas/tags-v1`, `tag-links-v1`. IDs match the Windows map.
+FEATURES_EXTENSION Part B §2. Code: `domain/TagRules.kt`, `data/local/TagEntities.kt` (schema 7), `data/repository/TagRepository.kt`, `features/tags/Tags.kt`; sync kinds `tag` and `tag_link` in `data/sync/SyncEngine.kt`. Tests: `TagsTest`, `SyncEngineTest`, `MigrationTest`, `AppFlowsTest`, `DialogFlowsTest`. Contract: heygenda-backend `contract/schemas/tags-v1`, `tag-links-v1`. IDs match the Windows map.
 
 | ID | Atomic feature | Status | Notes |
 | --- | --- | --- | --- |
@@ -178,9 +178,9 @@ Code: `data/notifications/` (`Notifications.kt`, `WorkManagerReminderScheduler.k
 | REM-SCH-02 | Approximate delivery (WorkManager); survives reboots; re-planned on time zone or clock change | Done | No exact alarms. |
 | REM-SCH-03 | All-day event reminders count from 09:00 on the start day | Done | |
 | REM-PERM-01 | `POST_NOTIFICATIONS` asked only when a reminder is turned on; denial explained | Done | |
-| REM-PRIV-01 | Lock-screen privacy (only "Alondra1 reminder") on by default | Done | Settings toggle. |
+| REM-PRIV-01 | Lock-screen privacy (only "Hey Genda reminder") on by default | Done | Settings toggle. |
 
-## 6. Alondra1 account and cloud (`CLOUD`)
+## 6. Hey Genda account and cloud (`CLOUD`)
 
 Code: `auth/` (`ApiClient`, `SessionStore`, `AccountRepository`, `CloudAccountSection`, `AccountSection`). Tests: `SyncEngineTest`, `WireMapperTest`. Docs: [CLOUD.md](CLOUD.md).
 
@@ -190,12 +190,12 @@ Code: `auth/` (`ApiClient`, `SessionStore`, `AccountRepository`, `CloudAccountSe
 | CLOUD-AUTH-02 | Tokens in EncryptedSharedPreferences | Done | |
 | CLOUD-PLAN-01 | Plan and entitlements from the server | Done | |
 | CLOUD-CFG-01 | Release: signed discovery of the flavor's environment; debug: local dev server `http://10.0.2.2:8080` (`-PapiBaseUrl` overrides) | Done | A fixed address must be loopback/emulator host or a host of the build's environment. |
-| CLOUD-ENV-01 | Product flavors `prod` and `dev`: application id `com.alondra1.app(.dev)`, name *Alondra1 (Dev)*, API origin, discovery sources and trusted keys | Done | `BuildEnvironment`, `app/build.gradle.kts`. |
+| CLOUD-ENV-01 | Product flavors `prod` and `dev`: application id `com.alondra1.app(.dev)`, name *Hey Genda (Dev)*, API origin, discovery sources and trusted keys | Done | `BuildEnvironment`, `app/build.gradle.kts`. |
 | CLOUD-DISC-01 | Signed discovery manifest: Ed25519 (own implementation, minSdk 29), environment, validity, monotonic version, host allowlist | Done | Passes the 32 shared fixture cases (`src/test/resources/discovery-v1`). |
 | CLOUD-DISC-02 | Primary, mirror, verified cache in DataStore, bundled list until its expiry; no redirects, conditional GET; refresh every 15 min with jitter and after an offline sync | Done | `CloudEndpoints`, `SyncWorker`. |
 | CLOUD-DISC-03 | Failover on transport errors, timeouts, 502/503/504 (Retry-After); never on 401/403/404/429; same body; no refresh replay | Done | `FailoverInterceptor`, `DiscoveryTest`. |
 | CLOUD-SPACE-01 | Choose among several spaces; per-space data | Gap | Personal space (spec v1.1 §8.3, P0 personal / P1 shared). |
-| CLOUD-SHARE-01 | Shared lists (shared lists spec V2.1 §3.7): a Shared lists section in Lists (no new tab), New shared list (Together, Assigned, Each on their own), Join with a code or the email link; the email's link itself opens the app (App Links on `app.alondra1.dev`; prod once its certificate is published) and the Web join page's Open in the Alondra1 app uses `alondra1://` (Dev `alondra1-dev://`), both opening Lists with the invitation shown, a sheet per list with ticks by role and mode, add (with due date and repeat) and delete for owners and editors, progress overall and by person, people, invitations, revoke, remove, leave, delete; task details with comments (one thread per task, or per participant in Each on their own, submission notes, Ask for corrections) and Stop repeating | Done (offline copy) | `domain/SharedLists.kt`, `data/repository/SharedListsRepository.kt` (this device's copy per account: an encrypted file in no-backup storage; opens offline; ticks, new tasks and comments made offline are queued and sent in order; refused changes dropped with a notice; lists the account lost removed at the next refresh; logging out deletes the copy; Email settings and Email me about this list for the server's notification emails, with the device's time zone), `features/shared/SharedListsUi.kt`; `SharedListsTest`, `SharedListsRepositoryTest`, `SharedListsOfflineTest`, `SharedTaskCommentsUiTest`. No space header; no attachments. Each next instance of a repeating task is made by the server. |
+| CLOUD-SHARE-01 | Shared lists (shared lists spec V2.1 §3.7): a Shared lists section in Lists (no new tab), New shared list (Together, Assigned, Each on their own), Join with a code or the email link; the email's link itself opens the app (App Links on `app.alondra1.dev`; prod once its certificate is published) and the Web join page's Open in the Hey Genda app uses `alondra1://` (Dev `alondra1-dev://`), both opening Lists with the invitation shown, a sheet per list with ticks by role and mode, add (with due date and repeat) and delete for owners and editors, progress overall and by person, people, invitations, revoke, remove, leave, delete; task details with comments (one thread per task, or per participant in Each on their own, submission notes, Ask for corrections) and Stop repeating | Done (offline copy) | `domain/SharedLists.kt`, `data/repository/SharedListsRepository.kt` (this device's copy per account: an encrypted file in no-backup storage; opens offline; ticks, new tasks and comments made offline are queued and sent in order; refused changes dropped with a notice; lists the account lost removed at the next refresh; logging out deletes the copy; Email settings and Email me about this list for the server's notification emails, with the device's time zone), `features/shared/SharedListsUi.kt`; `SharedListsTest`, `SharedListsRepositoryTest`, `SharedListsOfflineTest`, `SharedTaskCommentsUiTest`. No space header; no attachments. Each next instance of a repeating task is made by the server. |
 | MAIL-ARCH-01 | Mail Archive | Gap | Windows only (no mail on Android). |
 
 ## 7. Cloud Sync (`SYNC`)
@@ -229,7 +229,7 @@ Code: `features/settings/SettingsScreen.kt`, `data/settings/SettingsRepository.k
 | SET-PRIV-04 | Optional usage statistics (analytics spec §3–§6): off unless turned on in Settings → Privacy & data (when the app has a cloud, never in demo mode); random installation id made on opting in, deleted with the queue on opting out; nothing before consent; registry values only (tasks by view, lists, Plan for me gate and results, shared lists, launches, sessions); queue kept a week, batches of 50, backoff; guest events without the token, signed-in events with it, `registration_done` links the installation | Done | `data/telemetry/`; `TelemetryTest`, `TelemetryTransportTest`, `AppFlowsTest` (no titles). |
 | SET-PRIV-05 | Crash counts: the uncaught-exception handler writes a marker (time and session) and the next start sends `app_crashed` fatal once; never a message, stack or file | Done | Only with usage statistics on. |
 | SET-ACC-01 | Accessibility: TalkBack labels, 200 % font tested | Done | Robolectric test at 200 %. |
-| SET-ABOUT-01 | About: version and environment, Copy diagnostics (no email address, ids or contents), Send feedback on dev (`BuildConfig.FEEDBACK_URL`, the public alondra1-www issue form; empty in prod) | Done | `features/settings/Diagnostics.kt`, `AppFlowsTest.aboutShowsVersionEnvironmentDiagnosticsAndFeedback`. |
+| SET-ABOUT-01 | About: version and environment, Copy diagnostics (no email address, ids or contents), Send feedback on dev (`BuildConfig.FEEDBACK_URL`, the public heygenda-www issue form; empty in prod) | Done | `features/settings/Diagnostics.kt`, `AppFlowsTest.aboutShowsVersionEnvironmentDiagnosticsAndFeedback`. |
 
 ## 9. Build and quality (`OPS`)
 
@@ -237,7 +237,7 @@ Code: `features/settings/SettingsScreen.kt`, `data/settings/SettingsRepository.k
 | --- | --- | --- | --- |
 | OPS-BUILD-01 | Flavors × build types (prodDebug, prodRelease, devDebug, devRelease); min SDK 29, target 35 | Done | Check the current Play target-API policy before publishing. |
 | OPS-ENV-01 | `scripts/check-environment.sh`: a bundle of one environment contains no endpoint of the other, prod no debug server | Done | Run in CI and before publishing. |
-| OPS-REL-01 | Dev APK (`com.alondra1.app.dev`, signed with the stable Dev key) on every main push, published as `Alondra1-dev.apk` with a `.sha256` to the public `dev-latest` prerelease | Done | `release.yml` job `dev-apk`; secrets `ALONDRA1_DEV_KEYSTORE_BASE64` and `_PASSWORD`. |
+| OPS-REL-01 | Dev APK (`com.alondra1.app.dev`, signed with the stable Dev key) on every main push, published as `HeyGenda-dev.apk` with a `.sha256` to the public `dev-latest` prerelease | Done | `release.yml` job `dev-apk`; secrets `HEYGENDA_DEV_KEYSTORE_BASE64` and `_PASSWORD`. |
 | OPS-REL-02 | Prod bundle on `vX.Y.Z`, signed with the upload key and published only after approval in the `prod` environment; Play internal track when configured | Done | Secrets `ANDROID_UPLOAD_*`, `PLAY_SERVICE_ACCOUNT_JSON`. |
 | OPS-SIGN-01 | Release signing only from CI environment variables | Done | |
 | OPS-DB-01 | Room schema exported to `app/schemas`; `committedSchemaMatchesTheEntities` fails without a new version and migration | Done | Current version **5**. |
@@ -257,10 +257,10 @@ Code: `features/settings/SettingsScreen.kt`, `data/settings/SettingsRepository.k
 
 ## Recipes: adding a feature
 
-- **A task field** [`TODO-DATE-01`]: `TaskEntity` (+ Room migration and schema JSON; bump the version in `committedSchemaMatchesTheEntities`) → `TodoRepository` → `WireMapper` (both directions; keep `remoteJson` merging) → `TaskDetailScreen` → shared contract change first in alondra1-backend → `RepositoriesTest`, `WireMapperTest`.
+- **A task field** [`TODO-DATE-01`]: `TaskEntity` (+ Room migration and schema JSON; bump the version in `committedSchemaMatchesTheEntities`) → `TodoRepository` → `WireMapper` (both directions; keep `remoteJson` merging) → `TaskDetailScreen` → shared contract change first in heygenda-backend → `RepositoriesTest`, `WireMapperTest`.
 - **A Room schema change** [`MIGRATION_3_4`]: entity change → `AppDatabase` version + `MIGRATION_x_y` appended to `MIGRATIONS` → build (exports `schemas/…/<n>.json`, commit it) → `MigrationTest` case → update the version in `RepositoriesTest.committedSchemaMatchesTheEntities`.
 - **A note action** [`NOTE-ORG-04`]: `NotesRepository` method using `edit()` (records the change for sync) → `NotesViewModel` / `NoteEditorViewModel` → menu item in `NotesScreens.kt` → `RichNotesTest`.
-- **A notes editor feature**: change the shared editor in alondra1-backend `contract/notes-editor`, run `npm run build` (copies the bundle into `app/src/main/assets/notes-editor`), commit the bundle here; new host messages go in `handleEditorMessage` (`NotesScreens.kt`).
+- **A notes editor feature**: change the shared editor in heygenda-backend `contract/notes-editor`, run `npm run build` (copies the bundle into `app/src/main/assets/notes-editor`), commit the bundle here; new host messages go in `handleEditorMessage` (`NotesScreens.kt`).
 - **A new screen** [`NoteConflictScreen`]: composable in `features/<area>` → route in `Routes` and `AppNavHost` (`navigation/AppNavigation.kt`) → navigation callbacks run on the main thread (`withContext(Dispatchers.Main)` after database work) → test in `DialogFlowsTest` (device) or `AppFlowsTest` (Robolectric).
 - **A synced kind**: backend first (schema, OpenAPI, kind) → `EntityType` → `WireMapper` → `SyncEngine` (`applyRecord`, `keepBoth`, push and bootstrap) → `OutboxRecorder` hooks in the repository → `SyncEngineTest`.
 - **A setting** [`SET-GEN-02`]: key in `SettingsRepository` → row in `SettingsScreen` → read it in the view model.

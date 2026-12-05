@@ -19,7 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** Workspace background: the same rules and defaults as Alondra1 for Windows. */
+/** Workspace background: the same rules and defaults as Hey Genda for Windows. */
 class BackgroundTest {
     @get:Rule
     val tmp = TemporaryFolder()

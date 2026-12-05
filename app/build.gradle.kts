@@ -14,6 +14,9 @@ val robolectricJars = tasks.register<Copy>("robolectricJars") {
     into(layout.buildDirectory.dir("robolectric-jars"))
 }
 
+// Signing settings come from HEYGENDA_* environment variables; ALONDRA1_* (names before AL1-SPEC-0017) still work.
+fun signingEnv(name: String): String? = System.getenv("HEYGENDA_$name") ?: System.getenv("ALONDRA1_$name")
+
 android {
     namespace = "com.alondra1.app"
     compileSdk = 35
@@ -33,24 +36,24 @@ android {
     signingConfigs {
         // Release signing only from CI secrets / local properties; keys are never committed.
         create("release") {
-            val store = System.getenv("ALONDRA1_KEYSTORE_FILE")
+            val store = signingEnv("KEYSTORE_FILE")
             if (store != null) {
                 storeFile = file(store)
-                storePassword = System.getenv("ALONDRA1_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("ALONDRA1_KEY_ALIAS")
-                keyPassword = System.getenv("ALONDRA1_KEY_PASSWORD")
+                storePassword = signingEnv("KEYSTORE_PASSWORD")
+                keyAlias = signingEnv("KEY_ALIAS")
+                keyPassword = signingEnv("KEY_PASSWORD")
             }
         }
         // The Dev app's own stable key (CI secret), so a newer Dev APK installs over the previous one and keeps its data.
         // Never the prod key; without it, local dev builds use the debug key as before.
         create("dev") {
-            val store = System.getenv("ALONDRA1_DEV_KEYSTORE_FILE")
+            val store = signingEnv("DEV_KEYSTORE_FILE")
             if (store != null) {
                 storeFile = file(store)
                 storeType = "pkcs12"
-                storePassword = System.getenv("ALONDRA1_DEV_KEYSTORE_PASSWORD")
+                storePassword = signingEnv("DEV_KEYSTORE_PASSWORD")
                 keyAlias = "alondra1-dev"
-                keyPassword = System.getenv("ALONDRA1_DEV_KEYSTORE_PASSWORD")
+                keyPassword = signingEnv("DEV_KEYSTORE_PASSWORD")
             }
         }
     }
@@ -61,40 +64,40 @@ android {
     productFlavors {
         create("prod") {
             dimension = "environment"
-            resValue("string", "app_name", "Alondra1")
+            resValue("string", "app_name", "Hey Genda")
             // Shared-list invitation links (§3.3): the Web app's host (App Links) and the app's own scheme.
-            manifestPlaceholders["webHost"] = "app.alondra1.com"
-            manifestPlaceholders["linkScheme"] = "alondra1"
-            buildConfigField("String", "WEB_HOST", "\"app.alondra1.com\"")
-            buildConfigField("String", "LINK_SCHEME", "\"alondra1\"")
+            manifestPlaceholders["webHost"] = "app.heygenda.com"
+            manifestPlaceholders["linkScheme"] = "heygenda"
+            buildConfigField("String", "WEB_HOST", "\"app.heygenda.com\"")
+            buildConfigField("String", "LINK_SCHEME", "\"heygenda\"")
             buildConfigField("String", "ENVIRONMENT", "\"prod\"")
             // No public support channel yet in prod: Settings shows no feedback link.
             buildConfigField("String", "FEEDBACK_URL", "\"\"")
-            buildConfigField("String", "API_ORIGIN", "\"https://api.alondra1.com\"")
-            buildConfigField("String", "WEBSITE_ORIGIN", "\"https://alondra1.com\"")
-            buildConfigField("String", "DISCOVERY_PRIMARY", "\"https://config.alondra1.com/manifest.json\"")
-            buildConfigField("String", "DISCOVERY_MIRROR", "\"https://config2.alondra1.com/manifest.json\"")
-            // Public keys of the prod discovery signer (alondra1-infra discovery/trust/prod.json); empty until created.
+            buildConfigField("String", "API_ORIGIN", "\"https://api.heygenda.com\"")
+            buildConfigField("String", "WEBSITE_ORIGIN", "\"https://heygenda.com\"")
+            buildConfigField("String", "DISCOVERY_PRIMARY", "\"https://config.heygenda.com/manifest.json\"")
+            buildConfigField("String", "DISCOVERY_MIRROR", "\"https://config2.heygenda.com/manifest.json\"")
+            // Public keys of the prod discovery signer (heygenda-infra discovery/trust/prod.json); empty until created.
             buildConfigField("String", "DISCOVERY_TRUST", "\"{\\\"keys\\\": []}\"")
         }
         create("dev") {
             dimension = "environment"
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
-            resValue("string", "app_name", "Alondra1 Dev")
+            resValue("string", "app_name", "Hey Genda Dev")
             manifestPlaceholders["webHost"] = "app.alondra1.dev"
             manifestPlaceholders["linkScheme"] = "alondra1-dev"
             buildConfigField("String", "WEB_HOST", "\"app.alondra1.dev\"")
             buildConfigField("String", "LINK_SCHEME", "\"alondra1-dev\"")
-            if (System.getenv("ALONDRA1_DEV_KEYSTORE_FILE") != null) signingConfig = signingConfigs.getByName("dev")
+            if (signingEnv("DEV_KEYSTORE_FILE") != null) signingConfig = signingConfigs.getByName("dev")
             buildConfigField("String", "ENVIRONMENT", "\"dev\"")
-            // Testers' feedback: the public issue form of alondra1-www (owner decision 2026-11-26).
-            buildConfigField("String", "FEEDBACK_URL", "\"https://github.com/alondrauno/alondra1-www/issues/new/choose\"")
+            // Testers' feedback: the public issue form of heygenda-www (owner decision 2026-11-26).
+            buildConfigField("String", "FEEDBACK_URL", "\"https://github.com/alondrauno/heygenda-www/issues/new/choose\"")
             buildConfigField("String", "API_ORIGIN", "\"https://api.alondra1.dev\"")
             buildConfigField("String", "WEBSITE_ORIGIN", "\"https://alondra1.dev\"")
             buildConfigField("String", "DISCOVERY_PRIMARY", "\"https://config.alondra1.dev/manifest.json\"")
             buildConfigField("String", "DISCOVERY_MIRROR", "\"https://config2.alondra1.dev/manifest.json\"")
-            // Public keys of the dev discovery signer (alondra1-infra discovery/trust/dev.json).
+            // Public keys of the dev discovery signer (heygenda-infra discovery/trust/dev.json).
             buildConfigField("String", "DISCOVERY_TRUST", "\"{\\\"keys\\\":[{\\\"key_id\\\":\\\"dev-2026-1\\\",\\\"environment\\\":\\\"dev\\\",\\\"public_key\\\":\\\"9866fABqc4F5q2wLZ2WgMZ0KF5AUZwXepQo5KYqGCSw=\\\"}]}\"")
         }
     }
@@ -104,12 +107,12 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            if (System.getenv("ALONDRA1_KEYSTORE_FILE") != null) signingConfig = signingConfigs.getByName("release")
+            if (signingEnv("KEYSTORE_FILE") != null) signingConfig = signingConfigs.getByName("release")
         }
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
-            // Local dev server (alondra1-backend: go run ./cmd/devserver) as seen from the emulator.
+            // Local dev server (heygenda-backend: go run ./cmd/devserver) as seen from the emulator.
             buildConfigField("String", "API_BASE_URL", "\"${project.findProperty("apiBaseUrl") ?: "http://10.0.2.2:8080"}\"")
         }
     }

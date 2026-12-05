@@ -7,7 +7,7 @@ import kotlinx.serialization.json.contentOrNull
 
 /**
  * Three-way merge of a task's attachments after a sync conflict (Dev-only spec BE-03, review U4; the shared rule is
- * alondra1-backend contract/fixtures/todo-v1/merge-attachments.json). Start from the server's current list, drop what
+ * heygenda-backend contract/fixtures/todo-v1/merge-attachments.json). Start from the server's current list, drop what
  * this device removed since the last server copy it saw, add what this device added since then unless the server
  * already lists it (same id or same SHA-256). Removals on either side are never reversed; unknown fields are kept.
  */

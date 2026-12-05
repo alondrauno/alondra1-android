@@ -3,7 +3,7 @@ package com.alondra1.app.data.settings
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-// Workspace background, the same feature and defaults as Alondra1 for Windows (Settings → Background): a bundled
+// Workspace background, the same feature and defaults as Hey Genda for Windows (Settings → Background): a bundled
 // picture or the user's own, with opacity, blur, desaturation, brightness, overlay, fit and position. Everything stays
 // on the device; nothing is downloaded or uploaded.
 
@@ -61,7 +61,7 @@ object BackgroundCatalog {
     const val CUSTOM = "custom"
     const val DEFAULT = "mountains"
 
-    /** Built-in pictures: original artwork made for Alondra1 (alondra1-windows design/backgrounds). */
+    /** Built-in pictures: original artwork made for Hey Genda (heygenda-windows design/backgrounds). */
     val builtIn: List<Pair<String, String>> = listOf(
         "soft-blue" to "Soft blue",
         "gray-geometric" to "Gray geometric",

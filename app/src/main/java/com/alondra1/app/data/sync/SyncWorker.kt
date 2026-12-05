@@ -11,13 +11,13 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.alondra1.app.Alondra1App
+import com.alondra1.app.HeyGendaApp
 import java.util.concurrent.TimeUnit
 
 /** Background sync: only with a network, with exponential backoff, never a tight loop. */
 class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val container = (applicationContext as Alondra1App).container
+        val container = (applicationContext as HeyGendaApp).container
         val engine = container.syncEngine ?: return Result.success()
         container.endpoints?.refreshIfDue() // signed discovery: every 15 minutes with jitter
         val state = engine.syncNow().state

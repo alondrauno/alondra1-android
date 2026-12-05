@@ -22,7 +22,7 @@ import kotlinx.serialization.json.jsonObject
 import java.io.ByteArrayInputStream
 
 /**
- * Hosts the Alondra1 Notes editor (assets/notes-editor, built from alondra1-backend contract/notes-editor: the same bundle as the
+ * Hosts the Hey Genda Notes editor (assets/notes-editor, built from heygenda-backend contract/notes-editor: the same bundle as the
  * Windows app, so documents round-trip exactly). The page is served from the APK at https://editor.alondra1.invalid
  * and pictures from files/notes-assets at https://assets.alondra1.invalid; nothing else can load or navigate.
  */
@@ -53,7 +53,7 @@ class NoteEditorBridge(context: Context, private val assets: NoteAssets, private
 
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
             }
-            addJavascriptInterface(HostInterface(), "AlondraHost")
+            addJavascriptInterface(HostInterface(), "HeyGendaHost")
             loadUrl(EDITOR_URL)
         }
     }
@@ -92,14 +92,14 @@ class NoteEditorBridge(context: Context, private val assets: NoteAssets, private
                     queued.forEach { webView.evaluateJavascript(it, null) }
                     queued.clear()
                 } else {
-                    if (com.alondra1.app.BuildConfig.DEBUG && (message["type"] as? JsonPrimitive)?.content in setOf("loaded", "error")) android.util.Log.d("AlondraEditor", message.toString())
+                    if (com.alondra1.app.BuildConfig.DEBUG && (message["type"] as? JsonPrimitive)?.content in setOf("loaded", "error")) android.util.Log.d("HeyGendaEditor", message.toString())
                     onMessage(message)
                 }
             }
         }
     }
 
-    /** Calls alondra.<method>(argument). Objects are passed as JSON text; strings as a JS string. */
+    /** Calls heygenda.<method>(argument). Objects are passed as JSON text; strings as a JS string. */
     fun call(method: String, argument: Any? = null) {
         val literal = when (argument) {
             null -> ""
@@ -107,7 +107,7 @@ class NoteEditorBridge(context: Context, private val assets: NoteAssets, private
             is JsonObject -> JsonPrimitive(argument.toString()).toString()
             else -> JsonPrimitive(argument.toString()).toString()
         }
-        val script = "window.alondra && window.alondra.$method($literal)"
+        val script = "window.heygenda && window.heygenda.$method($literal)"
         // WebView must only be touched on the main thread; callers may resume elsewhere after database work.
         main.post { if (ready) webView.evaluateJavascript(script, null) else queued += script }
     }
@@ -116,7 +116,7 @@ class NoteEditorBridge(context: Context, private val assets: NoteAssets, private
     suspend fun flush(): JsonObject? {
         if (!ready) return null
         val result = CompletableDeferred<String?>()
-        main.post { webView.evaluateJavascript("window.alondra ? window.alondra.flush() : null") { result.complete(it) } }
+        main.post { webView.evaluateJavascript("window.heygenda ? window.heygenda.flush() : null") { result.complete(it) } }
         val raw = result.await() ?: return null
         if (raw == "null") return null
         val text = runCatching { json.parseToJsonElement(raw) as JsonPrimitive }.getOrNull()?.content ?: return null
@@ -124,7 +124,7 @@ class NoteEditorBridge(context: Context, private val assets: NoteAssets, private
     }
 
     fun destroy() {
-        webView.removeJavascriptInterface("AlondraHost")
+        webView.removeJavascriptInterface("HeyGendaHost")
         webView.destroy()
     }
 

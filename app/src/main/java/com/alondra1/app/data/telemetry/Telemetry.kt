@@ -21,7 +21,7 @@ import java.util.UUID
 /**
  * Optional usage statistics (analytics spec §3–§6), the same as the Web app: off by default, on only when the person
  * turns them on in Settings → Privacy. Sends counts of actions, never content: event names and fixed values from the
- * server's registry (alondra1-backend internal/analytics/registry.go). The installation id is random, made only after
+ * server's registry (heygenda-backend internal/analytics/registry.go). The installation id is random, made only after
  * opting in, and deleted when turning it off; nothing is queued before consent. Sending never blocks the app: a bounded
  * queue, batches, backoff, and the oldest events dropped under pressure.
  */

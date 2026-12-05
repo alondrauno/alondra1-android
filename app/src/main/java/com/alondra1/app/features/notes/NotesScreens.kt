@@ -428,7 +428,7 @@ const val NEW_NOTE = "new"
 enum class SaveStatus { IDLE, SAVING, SAVED, FAILED }
 
 /**
- * One note. The rich editor (WebView with the shared Alondra1 editor) saves documents; the plain editor is a safety
+ * One note. The rich editor (WebView with the shared Hey Genda editor) saves documents; the plain editor is a safety
  * fallback for devices without a working WebView and opens rich notes read-only, so their formatting is never lost.
  * Autosave: each edit is stored after a short pause, and immediately when the screen stops (app to background,
  * navigation away). Plain drafts also live in SavedStateHandle, so they survive process death.

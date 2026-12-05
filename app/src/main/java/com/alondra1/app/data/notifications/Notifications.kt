@@ -37,7 +37,7 @@ object Notifications {
             NotificationManagerCompat.from(context).areNotificationsEnabled()
 
     /**
-     * Shows a reminder. With [private] (default on), the lock screen shows only "Alondra1 reminder", never the
+     * Shows a reminder. With [private] (default on), the lock screen shows only "Hey Genda reminder", never the
      * task or event text.
      */
     fun show(context: Context, channel: String, notificationId: Int, title: String, text: String?, deepLink: String, private: Boolean) {
@@ -47,7 +47,7 @@ object Notifications {
         val pending = PendingIntent.getActivity(context, notificationId, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val publicVersion = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle(if (channel == CHANNEL_TASKS) "Alondra1 reminder" else "Alondra1 event")
+            .setContentTitle(if (channel == CHANNEL_TASKS) "Hey Genda reminder" else "Hey Genda event")
             .build()
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)

@@ -10,7 +10,7 @@ import java.time.Clock
 import java.time.Duration
 
 /**
- * The shared synthetic dataset (alondra1-www config/screenshot-dataset.json, version 1; the same in alondra1-web
+ * The shared synthetic dataset (heygenda-www config/screenshot-dataset.json, version 1; the same in heygenda-web
  * ui/dataset.json): fictional, no personal data, dates relative to the test clock's day. Used by the marketing
  * captures and the UI quality gate, so both show the same data.
  */

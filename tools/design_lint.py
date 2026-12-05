@@ -1,4 +1,4 @@
-"""Design-system checks for the Android app (AL1-SPEC-0014 §11.3; alondra1-strategy quality/UI-QUALITY-GATE.md).
+"""Design-system checks for the Android app (AL1-SPEC-0014 §11.3; heygenda-strategy quality/UI-QUALITY-GATE.md).
 
 - Every color in design/Theme.kt (object Brand), res/values/colors.xml and the tag palettes in features/tags/Tags.kt
   equals what design/token-map.json says: a design-system token of the pinned version, or an exception with a reason.

@@ -1,10 +1,10 @@
-<p align="center"><img src="docs/images/alondra1-logo-512.png" alt="Alondra1 logo" width="128"></p>
+<p align="center"><img src="docs/images/heygenda-logo-512.png" alt="Hey Genda logo" width="128"></p>
 
-# Alondra1 for Android
+# Hey Genda for Android
 
-[![ci](https://github.com/alondrauno/alondra1-android/actions/workflows/ci.yml/badge.svg)](https://github.com/alondrauno/alondra1-android/actions/workflows/ci.yml)
+[![ci](https://github.com/alondrauno/heygenda-android/actions/workflows/ci.yml/badge.svg)](https://github.com/alondrauno/heygenda-android/actions/workflows/ci.yml)
 
-Personal **To-do**, **Notes** and **Calendar** for Android phones and tablets. Local-first: everything works offline, with no account, and stays on the device. Optional paid **Cloud Sync** uses the Alondra1 backend ([alondra1-backend](https://github.com/alondrauno/alondra1-backend)); see [Cloud account and sync](#cloud-account-and-sync).
+Personal **To-do**, **Notes** and **Calendar** for Android phones and tablets. Local-first: everything works offline, with no account, and stays on the device. Optional paid **Cloud Sync** uses the Hey Genda backend ([heygenda-backend](https://github.com/alondrauno/heygenda-backend)); see [Cloud account and sync](#cloud-account-and-sync).
 
 Phase 1 scope and rules: [docs/CLIENT-REQUIREMENTS.md](docs/CLIENT-REQUIREMENTS.md). Every feature with its code, tests and status: [docs/FEATURE-MAP.md](docs/FEATURE-MAP.md). Not in this app: Mail, Contacts, task attachments (kept unchanged when synced), recurring events, system-calendar access. Task steps, repeats, start dates, several reminders, list groups and completion history work as on Windows (completion spec v1.1 §8.3).
 
@@ -14,7 +14,7 @@ You need JDK 17 and the Android SDK (platform 35). Android Studio works as is; f
 
 ```sh
 ./gradlew assembleProdDebug                   # app/build/outputs/apk/prod/debug/app-prod-debug.apk
-./gradlew installDevDebug                     # Alondra1 Dev (com.alondra1.app.dev.debug) next to prod
+./gradlew installDevDebug                     # Hey Genda Dev (com.alondra1.app.dev.debug) next to prod
 ./gradlew lintProdDebug testProdDebugUnitTest # lint + all JVM tests (unit, Room, Robolectric UI)
 ./gradlew connectedProdDebugAndroidTest       # dialog flows on a device/emulator
 ./gradlew bundleProdRelease                   # app/build/outputs/bundle/prodRelease/app-prod-release.aab
@@ -22,8 +22,8 @@ scripts/check-environment.sh prod app/build/outputs/bundle/prodRelease/app-prod-
 ```
 
 - **Min / target SDK:** 29 (Android 10) / 35.
-- **Release signing:** only from environment variables in CI (`ALONDRA1_KEYSTORE_FILE`, `ALONDRA1_KEYSTORE_PASSWORD`, `ALONDRA1_KEY_ALIAS`, `ALONDRA1_KEY_PASSWORD`). Keys are never committed; without them the bundle is unsigned.
-- **Environments:** product flavors `prod` and `dev` (completion spec v1.1 §8.3): own application id, name (*Alondra1 Dev*), API origin, discovery sources and trusted keys. Release builds find their endpoints through signed discovery (`cloud/discovery/`); debug builds use the local development server (`http://10.0.2.2:8080`, override with `-PapiBaseUrl=...`). A dev build never talks to prod and the reverse. Nothing contacts the network until the user turns the cloud on.
+- **Release signing:** only from environment variables in CI (`HEYGENDA_KEYSTORE_FILE`, `HEYGENDA_KEYSTORE_PASSWORD`, `HEYGENDA_KEY_ALIAS`, `HEYGENDA_KEY_PASSWORD`; the older `ALONDRA1_*` names still work). Keys are never committed; without them the bundle is unsigned.
+- **Environments:** product flavors `prod` and `dev` (completion spec v1.1 §8.3): own application id, name (*Hey Genda Dev*), API origin, discovery sources and trusted keys. Release builds find their endpoints through signed discovery (`cloud/discovery/`); debug builds use the local development server (`http://10.0.2.2:8080`, override with `-PapiBaseUrl=...`). A dev build never talks to prod and the reverse. Nothing contacts the network until the user turns the cloud on.
 - **Dependencies:** versions are pinned in [gradle/libs.versions.toml](gradle/libs.versions.toml); the Gradle wrapper is pinned and checksummed by Gradle.
 
 ## Architecture
@@ -38,14 +38,14 @@ Kotlin, Jetpack Compose with Material 3, single activity, Navigation Compose, MV
 | `data/notifications/` | Notification channels and reminders (WorkManager). |
 | `data/settings/` | DataStore settings. |
 | `data/sync/` | Cloud Sync: `SyncEngine`, `WireMapper`, `OutboxRecorder`, `SyncWorker`. The free build uses `ChangeRecorder.LocalOnly`: nothing is queued or sent. |
-| `auth/` | Alondra1 account: API client, session, sign-in and the Account & Cloud settings section. |
+| `auth/` | Hey Genda account: API client, session, sign-in and the Account & Cloud settings section. |
 | `features/` | Screens and view models: `todo`, `notes` (list, rich editor, compare versions, share to note), `calendar` (including meeting notes), `search`, `settings`, `onboarding`. |
 | `navigation/` | Bottom bar on phones, navigation rail from 600dp, list/detail panes from 840dp; `alondra1://task|note|event/{id}` deep links. |
 | `design/` | Brand tokens and the Material theme (dark by default, light, follow system). |
 
 ## To-do rules
 
-Same semantics as the Windows app ([shared task contract](https://github.com/alondrauno/alondra1-backend/tree/main/contract)):
+Same semantics as the Windows app ([shared task contract](https://github.com/alondrauno/heygenda-backend/tree/main/contract)):
 
 - **My Day** contains tasks whose My Day date is today. It's explicit: tasks are added from quick add in My Day, from the task detail, or from Windows, and the view starts empty each day. Tasks due today are not added automatically.
 - **Important:** open and starred. **Planned:** open with a due date. **Upcoming:** open and due after today. **Unscheduled:** open without a due date.
@@ -77,12 +77,12 @@ Same semantics as the Windows app ([shared task contract](https://github.com/alo
 - Separate channels for task and event reminders. Each item has one unique pending reminder, so edits replace it and never duplicate it. Completing or deleting cancels it.
 - Delivery is approximate (WorkManager). The app doesn't request exact alarms or battery-optimization exemptions. Reminders survive reboots and are re-planned when the time zone or clock changes, keeping their wall-clock time.
 - `POST_NOTIFICATIONS` is requested only when you turn on a reminder (Android 13+). If it's denied, the app explains that and keeps working.
-- Lock-screen privacy is on by default: the lock screen shows only "Alondra1 reminder".
+- Lock-screen privacy is on by default: the lock screen shows only "Hey Genda reminder".
 
 ## Data safety
 
 - The database lives in the app's private storage, with no exported content providers.
-- **Google cloud backup:** nothing is backed up (`data_extraction_rules.xml`), because OS backups are not Alondra1 Cloud Sync. **Device-to-device transfer** brings tasks, notes, events and settings to a new phone; shared preferences (account tokens) are excluded.
+- **Google cloud backup:** nothing is backed up (`data_extraction_rules.xml`), because OS backups are not Hey Genda Cloud Sync. **Device-to-device transfer** brings tasks, notes, events and settings to a new phone; shared preferences (account tokens) are excluded.
 - No ads and no crash reports. Usage statistics are off by default; turned on (Settings → Privacy & data), the app sends counts only, never content, messages or stacks. In free mode with statistics off, no network request is made at all.
 - **Settings → Privacy & data → Delete local data** wipes this device only, after showing counts and asking you to type DELETE.
 - Schema changes need a new Room version and migration. `RepositoriesTest.committedSchemaMatchesTheEntities` fails if the entities change without one. Destructive migrations are never used.
@@ -110,7 +110,7 @@ Signing in, plans and opt-in Cloud Sync are in **Settings → Account & Cloud**,
   - Robolectric Compose flows: quick add, complete and Undo; task edit; note autosave across activity recreation; event creation and validation; cross-module search; first run; tablet two-pane; light theme at 200% font.
 - **JVM, notes and sync:** `RichNotesTest` (documents, pictures and limits, search, conflict resolution, meeting notes), `MigrationTest` (1→2, 2→3, 3→4), `SyncEngineTest` and `WireMapperTest` (contract behavior against MockWebServer).
 - **Instrumented** (`connectedDebugAndroidTest`): text-entry dialogs (create task from note, new list, add task from the calendar), and `DialogFlowsTest` with the real WebView editor: a Windows document opens and saves unchanged, checklist → task, linked task and event chips, delete confirmation, comparing and combining a note conflict, and meeting notes from an event. Robolectric can't idle a Compose `AlertDialog` that contains a text field and has no WebView, so these run on an emulator.
-- **UI quality gate** (AL1-SPEC-0014 §10; design system and policy in alondra1-strategy `design-system/` and `quality/`):
+- **UI quality gate** (AL1-SPEC-0014 §10; design system and policy in heygenda-strategy `design-system/` and `quality/`):
   `UiGateSmallPhoneTest`, `UiGateLargePhoneTest` and `UiGateLargeFontTest` (360 dp, 412 dp, 360 dp at 200 % font)
   open My Day, Planned, the Planned calendar, Lists, a list, a task, Notes and Settings with the shared synthetic dataset,
   in the light and the dark theme, and check that every control has a spoken name and a 48 dp target and that nothing

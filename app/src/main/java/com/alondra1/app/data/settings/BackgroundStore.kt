@@ -27,7 +27,7 @@ class BackgroundStore(private val dir: File) {
         } catch (e: IOException) {
             throw Problem("The picture could not be read: ${e.message}")
         } catch (e: SecurityException) {
-            throw Problem("Alondra1 was not allowed to read this picture.")
+            throw Problem("Hey Genda was not allowed to read this picture.")
         }
         if (bytes.isEmpty()) throw Problem("The file is empty.")
         if (BackgroundImageFile.detect(bytes.copyOfRange(0, minOf(16, bytes.size))) == BackgroundImageFile.Kind.UNKNOWN) {

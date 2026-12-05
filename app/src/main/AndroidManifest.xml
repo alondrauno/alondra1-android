@@ -9,7 +9,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
-        android:name=".Alondra1App"
+        android:name=".HeyGendaApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -18,7 +18,7 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
-        android:theme="@style/Theme.Alondra1"
+        android:theme="@style/Theme.HeyGenda"
         tools:targetApi="35">
 
         <activity
@@ -39,7 +39,7 @@
             </intent-filter>
             <!-- Shared-list invitations (shared lists spec V2.1 §3.3): the email's Web link opens the app when it is
                  installed (App Links, verified against https://<webHost>/.well-known/assetlinks.json), otherwise the
-                 Web page, whose "Open in the Alondra1 app" uses the app's own scheme. -->
+                 Web page, whose "Open in the Hey Genda app" uses the app's own scheme. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -52,13 +52,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="${linkScheme}" android:host="shared" android:path="/join" />
             </intent-filter>
-            <!-- Share text or pictures to Alondra1: they become a new note. -->
-            <intent-filter android:label="Alondra1 note">
+            <!-- Share text or pictures to Hey Genda: they become a new note. -->
+            <intent-filter android:label="Hey Genda note">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
-            <intent-filter android:label="Alondra1 note">
+            <intent-filter android:label="Hey Genda note">
                 <action android:name="android.intent.action.SEND" />
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />

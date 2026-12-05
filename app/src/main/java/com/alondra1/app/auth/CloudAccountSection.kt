@@ -71,7 +71,7 @@ fun CloudAccountSection(container: AppContainer) {
 
     if (!session.signedIn) {
         ListItem(
-            headlineContent = { Text("Using Alondra1 locally") },
+            headlineContent = { Text("Using Hey Genda locally") },
             supportingContent = { Text("No account is needed. To-do, Notes and Calendar are free and work offline. An account is only for optional Cloud Sync.") },
         )
         Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -254,7 +254,7 @@ private fun SignInDialog(account: AccountRepository, onDone: () -> Unit) {
                             onDone()
                         }
                     } catch (e: ApiException) {
-                        error = if (e.isNetwork) "No connection. You can keep using Alondra1 locally." else e.message
+                        error = if (e.isNetwork) "No connection. You can keep using Hey Genda locally." else e.message
                     } finally {
                         busy = false
                     }

@@ -1,6 +1,6 @@
 {
   "$comment": "UI quality gate of the Android app (AL1-SPEC-0014 §10; tools/quality_gate.py). Prerequisites: JDK 17 (JAVA_HOME), the Android SDK (local.properties), Python 3. CI (jobs build-and-test, ui-gate and ui-visual) runs the same checks on the exact commit.",
-  "repository": "alondra1-android",
+  "repository": "heygenda-android",
   "designVersionFile": "design/DESIGN_SYSTEM_VERSION",
   "uiPaths": ["app/src/main/", "app/src/test/java/com/alondra1/app/ui/", "app/src/test/ui-baselines/", "app/build.gradle.kts",
               "gradle/libs.versions.toml", "design/", "tools/", "ui-gate.json"],

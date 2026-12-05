@@ -376,8 +376,8 @@ private fun TaskDetailBody(viewModel: TaskDetailViewModel, task: TaskEntity, lis
                     headlineContent = { Text(if (reminders.isEmpty()) "Remind me" else "Add another reminder") },
                     supportingContent = {
                         when {
-                            permissionDenied -> Text("Notifications are off for Alondra1, so reminders can't be shown. You can allow them in Android settings; the task is saved either way.")
-                            reminders.isNotEmpty() && !Notifications.canPost(context) -> Text("Notifications are off for Alondra1. Reminders are saved but won't appear.")
+                            permissionDenied -> Text("Notifications are off for Hey Genda, so reminders can't be shown. You can allow them in Android settings; the task is saved either way.")
+                            reminders.isNotEmpty() && !Notifications.canPost(context) -> Text("Notifications are off for Hey Genda. Reminders are saved but won't appear.")
                         }
                     },
                     modifier = Modifier.testTag("addReminder").clickableRow {

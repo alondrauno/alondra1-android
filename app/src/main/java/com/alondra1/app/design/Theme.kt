@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.sp
 import com.alondra1.app.data.settings.ThemeMode
 
 /**
- * Brand tokens: the Alondra1 design system 1.0.0 (alondra1-strategy design-system/tokens/colors.json; decision D-015,
+ * Brand tokens: the Hey Genda design system 1.0.0 (heygenda-strategy design-system/tokens/colors.json; decision D-015,
  * the Windows light and dark palette). Text pairs meet WCAG AA in both themes.
  */
 object Brand {
@@ -146,7 +146,7 @@ val AppTypography = androidx.compose.material3.Typography().let { t ->
 }
 
 @Composable
-fun Alondra1Theme(mode: ThemeMode = ThemeMode.DARK, content: @Composable () -> Unit) {
+fun HeyGendaTheme(mode: ThemeMode = ThemeMode.DARK, content: @Composable () -> Unit) {
     val dark = when (mode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false

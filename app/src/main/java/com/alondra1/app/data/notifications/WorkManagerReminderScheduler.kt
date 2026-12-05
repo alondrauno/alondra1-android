@@ -7,7 +7,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import com.alondra1.app.Alondra1App
+import com.alondra1.app.HeyGendaApp
 import com.alondra1.app.core.TimeSource
 import com.alondra1.app.data.local.EventEntity
 import com.alondra1.app.data.local.TaskEntity
@@ -86,7 +86,7 @@ class WorkManagerReminderScheduler(private val context: Context, private val tim
 /** Reads the current record when it fires, so a changed or deleted item never shows a stale reminder. */
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val container = (applicationContext as Alondra1App).container
+        val container = (applicationContext as HeyGendaApp).container
         val id = inputData.getString(WorkManagerReminderScheduler.KEY_ID) ?: return Result.success()
         val at = inputData.getString(WorkManagerReminderScheduler.KEY_AT)
         val private = container.settings.settings.first().privateNotifications

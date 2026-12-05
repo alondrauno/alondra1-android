@@ -33,7 +33,7 @@ fun WelcomeScreen(onStart: (withExamples: Boolean) -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Image(painterResource(R.drawable.alondra1_logo), contentDescription = "Alondra1 bird logo", modifier = Modifier.size(120.dp))
+        Image(painterResource(R.drawable.heygenda_logo), contentDescription = "Hey Genda bird logo", modifier = Modifier.size(120.dp))
         Spacer(Modifier.height(24.dp))
         Text("Your personal to-do companion", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
         Spacer(Modifier.height(12.dp))

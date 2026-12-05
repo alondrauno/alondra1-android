@@ -9,10 +9,10 @@ import sys, zipfile
 env, artifact = sys.argv[1], sys.argv[2]
 if env == "prod":
     forbidden = ["https://api.alondra1.dev", "https://config.alondra1.dev", "https://config2.alondra1.dev", "http://10.0.2.2"]
-    required = "https://api.alondra1.com"
+    required = "https://api.heygenda.com"
 else:
     # The published Dev app uses Dev discovery, never a laptop's development server.
-    forbidden = ["https://api.alondra1.com", "https://config.alondra1.com", "https://config2.alondra1.com", "http://10.0.2.2"]
+    forbidden = ["https://api.heygenda.com", "https://config.heygenda.com", "https://config2.heygenda.com", "http://10.0.2.2"]
     required = "https://api.alondra1.dev"
 with zipfile.ZipFile(artifact) as z:
     dex = [z.read(n) for n in z.namelist() if n.endswith(".dex")]

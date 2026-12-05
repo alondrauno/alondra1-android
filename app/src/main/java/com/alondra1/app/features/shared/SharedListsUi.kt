@@ -100,7 +100,7 @@ fun SharedListsSection(repo: SharedListsRepository?, signedIn: Boolean, onSignIn
         com.alondra1.app.design.SectionLabel("Shared lists", modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
         if (repo == null || !signedIn) {
             Text(if (pendingInvite != null) "To join the shared list you were invited to, sign in with the email address the invitation was sent to. Joining is free."
-                else "Share lists with family and friends. It's free with an Alondra1 account.", style = MaterialTheme.typography.bodySmall,
+                else "Share lists with family and friends. It's free with an Hey Genda account.", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp).testTag("sharedSignInNote"))
             TextButton(onClick = onSignIn, modifier = Modifier.testTag("sharedSignIn")) { Text("Sign in") }
             return@Column

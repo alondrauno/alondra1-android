@@ -287,7 +287,7 @@ object AttachmentOpener {
         val type = container.db.taskFiles().get(sha)?.mimeType ?: a.mediaType ?: "application/octet-stream"
         val viewable = TaskAttachments.canView(a.fileName, type) && TaskAttachments.canView(a.fileName, a.mediaType)
         if (!share && !viewable) {
-            return "For your safety, Alondra1 doesn't open apps, installers or scripts. Use Share to save the file, and check it before you open it."
+            return "For your safety, Hey Genda doesn't open apps, installers or scripts. Use Share to save the file, and check it before you open it."
         }
         val outgoing = withContext(Dispatchers.IO) { copyOut(context, container.taskFiles.fileOf(sha), a) }
         val uri = FileProvider.getUriForFile(context, context.packageName + ".files", outgoing)

@@ -79,7 +79,7 @@ fun tagsOn(tags: List<TagEntity>, links: List<TagLinkEntity>, type: String, ref:
 
 /**
  * The color hint of a tag (the name is always shown; color is never the only signal), per theme so it keeps 3:1
- * against the surface (the same palettes as the Web app; alondra1-web design/token-map.json "tags").
+ * against the surface (the same palettes as the Web app; heygenda-web design/token-map.json "tags").
  */
 @Composable
 fun tagColor(color: String?): Color =

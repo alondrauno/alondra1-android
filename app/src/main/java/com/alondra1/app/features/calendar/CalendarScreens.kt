@@ -684,7 +684,7 @@ fun EventEditorScreen(viewModel: EventEditorViewModel, onClose: () -> Unit, onMe
             viewModel.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("eventError")) }
             OutlinedTextField(value = viewModel.description, onValueChange = { viewModel.description = it }, label = { Text("Description") }, minLines = 3,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), modifier = Modifier.fillMaxWidth())
-            Text("Events are stored on this device only. Alondra1 does not read or change your phone's system calendar.",
+            Text("Events are stored on this device only. Hey Genda does not read or change your phone's system calendar.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
         }
     }

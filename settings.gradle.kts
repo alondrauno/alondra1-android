@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "alondra1-android"
+rootProject.name = "heygenda-android"
 include(":app")

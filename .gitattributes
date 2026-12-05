@@ -1,4 +1,4 @@
-# Discovery fixtures are signed byte for byte (mirror of alondra1-backend contract/fixtures/discovery-v1).
+# Discovery fixtures are signed byte for byte (mirror of heygenda-backend contract/fixtures/discovery-v1).
 app/src/test/resources/discovery-v1/** -text
 # Visual baselines and pictures: never touched by line-ending conversion.
 *.png binary

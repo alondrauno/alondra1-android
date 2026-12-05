@@ -19,7 +19,7 @@
     "launcher_background": {"value": "#27243E", "reason": "Launcher icon background behind the logo (brand asset, not app UI)."}
   },
   "tags": {
-    "$comment": "Tag colors people choose: the same palettes as the Web app (alondra1-web design/token-map.json). Candidate group 'tag' (owner approval pending). 3:1 against the surface of each theme.",
+    "$comment": "Tag colors people choose: the same palettes as the Web app (heygenda-web design/token-map.json). Candidate group 'tag' (owner approval pending). 3:1 against the surface of each theme.",
     "light": {"gray": "#6B7280", "red": "#C62828", "orange": "#C25400", "yellow": "#9A7400", "green": "#2E7D32", "teal": "#00796B", "blue": "#2F6FDE", "purple": "#7B3FC4", "pink": "#C2185B"},
     "dark": {"gray": "#A0A7B3", "red": "#EF6B6B", "orange": "#F0A640", "yellow": "#E6C84F", "green": "#6FCF74", "teal": "#4FC3B5", "blue": "#6C9CF0", "purple": "#B28CF0", "pink": "#F06BA5"}
   },

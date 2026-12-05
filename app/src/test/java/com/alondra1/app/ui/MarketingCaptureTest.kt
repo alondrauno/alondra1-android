@@ -8,7 +8,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.alondra1.app.Alondra1App
+import com.alondra1.app.HeyGendaApp
 import com.alondra1.app.MainActivity
 import com.alondra1.app.TestApp
 import com.alondra1.app.data.settings.BackgroundCatalog
@@ -29,8 +29,8 @@ import java.time.Duration
  * Marketing captures for the public website (AL1-SPEC-0014 §9), rendered from the real app UI (not edited) on a
  * 390×844 dp phone at 3× density: My Day and the Summer vacation list, each in the light and the dark theme, with the
  * approved mountain background turned on in Settings → Background (the app's own setting; Android starts without a
- * picture). The data is the shared synthetic dataset of alondra1-www config/screenshot-dataset.json, version 1.
- * Written to `app/build/outputs/marketing/` (uploaded by CI); alondra1-www records them in config/screenshots.json.
+ * picture). The data is the shared synthetic dataset of heygenda-www config/screenshot-dataset.json, version 1.
+ * Written to `app/build/outputs/marketing/` (uploaded by CI); heygenda-www records them in config/screenshots.json.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(application = TestApp::class, qualifiers = "w390dp-h844dp-xxhdpi")
@@ -38,7 +38,7 @@ import java.time.Duration
 class MarketingCaptureTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
-    private val container get() = (rule.activity.application as Alondra1App).container
+    private val container get() = (rule.activity.application as HeyGendaApp).container
 
     private fun idle(ms: Long = 100) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
 

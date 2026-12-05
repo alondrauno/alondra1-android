@@ -3,7 +3,7 @@ package com.alondra1.app.data.notifications
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import com.alondra1.app.Alondra1App
+import com.alondra1.app.HeyGendaApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -14,7 +14,7 @@ class TimeChangeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in ACTIONS) return
         val pending = goAsync()
-        val container = (context.applicationContext as Alondra1App).container
+        val container = (context.applicationContext as HeyGendaApp).container
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
                 container.rescheduleAllReminders()

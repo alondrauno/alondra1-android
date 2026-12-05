@@ -73,7 +73,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-/** Settings → Background: the same choices as Alondra1 for Windows. Changes apply at once. */
+/** Settings → Background: the same choices as Hey Genda for Windows. Changes apply at once. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun BackgroundScreen(onBack: () -> Unit) {

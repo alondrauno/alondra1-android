@@ -126,7 +126,7 @@ object Planning {
     }
 
     // The inline unlock banner (analytics spec §8.2): the same words on every client.
-    const val GATE_ACCOUNT_TITLE = "Unlock Magic with an Alondra1 account"
+    const val GATE_ACCOUNT_TITLE = "Unlock Magic with an Hey Genda account"
     const val GATE_ACCOUNT_BODY = "Create an account or sign in, then choose a plan to use AI-powered productivity features. " +
         "Your existing local tasks, notes and other data stay on your device unless you choose to synchronize them."
     const val GATE_PLAN_TITLE = "Plan for me is part of Personal and Friends & Family"

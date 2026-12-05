@@ -9,7 +9,7 @@ import com.alondra1.app.data.repository.NoteAssetException
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * Android share sheet → Alondra1 (Notes spec §6.1, §12): shared text becomes a note; shared pictures become a note with
+ * Android share sheet → Hey Genda (Notes spec §6.1, §12): shared text becomes a note; shared pictures become a note with
  * those pictures (stored as assets, checked from their bytes). Nothing is fetched from the web.
  */
 object ShareToNote {

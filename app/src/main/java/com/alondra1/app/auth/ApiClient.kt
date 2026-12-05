@@ -26,7 +26,7 @@ class ApiException(val status: Int, val code: String, message: String, val body:
 }
 
 /**
- * Minimal client for the Alondra1 API (contract/openapi.yaml). Bearer auth with one refresh at a time; every request
+ * Minimal client for the Hey Genda API (contract/openapi.yaml). Bearer auth with one refresh at a time; every request
  * carries X-Request-ID. Response bodies are never logged.
  */
 class ApiClient(
@@ -58,7 +58,7 @@ class ApiClient(
                 res.code to parsed
             }
         } catch (e: IOException) {
-            throw ApiException(0, "NETWORK", "The Alondra1 cloud could not be reached.")
+            throw ApiException(0, "NETWORK", "The Hey Genda cloud could not be reached.")
         }
     }
 
@@ -110,7 +110,7 @@ class ApiClient(
                 http.newCall(Request.Builder().url(baseUrl.trimEnd('/') + path).header("Authorization", "Bearer $token").header("X-Tenant-ID", tenant).get().build())
                     .execute().use { res -> res.code to (if (res.isSuccessful) res.body?.bytes() else null) }
             } catch (e: IOException) {
-                throw ApiException(0, "NETWORK", "The Alondra1 cloud could not be reached.")
+                throw ApiException(0, "NETWORK", "The Hey Genda cloud could not be reached.")
             }
         }
         val token = session.accessToken() ?: refresh() ?: throw ApiException(401, "UNAUTHENTICATED", "Sign in again.")
@@ -133,7 +133,7 @@ class ApiClient(
             return session.accessToken()
         }
         if (status in 400..499) session.signedOut() // revoked, reused or expired: local data stays, cloud stops
-        if (status == 0 || status >= 500) throw ApiException(status, "NETWORK", "The Alondra1 cloud could not be reached.")
+        if (status == 0 || status >= 500) throw ApiException(status, "NETWORK", "The Hey Genda cloud could not be reached.")
         null
     }
 }

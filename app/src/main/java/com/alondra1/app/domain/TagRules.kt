@@ -9,7 +9,7 @@ import java.util.Locale
 class TagException(message: String) : Exception(message)
 
 /**
- * Tags (FEATURES_EXTENSION Part B §2), the same rules as the cloud (alondra1-backend internal/tasks/tags.go), Windows
+ * Tags (FEATURES_EXTENSION Part B §2), the same rules as the cloud (heygenda-backend internal/tasks/tags.go), Windows
  * and the Web app (contract/schemas/tags-v1, tag-links-v1). A tag is its own object; assigning it is a tag_link whose
  * id is derived from tag, object type and object, so two devices tagging the same item offline create the same record.
  */

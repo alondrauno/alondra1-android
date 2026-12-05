@@ -218,7 +218,7 @@ fun PlanForMeSheet(container: AppContainer, onDismiss: () -> Unit, onSaved: (Pla
                     }
                 }
                 Text(
-                    "AI-assisted suggestions. You're always in control. What you type here is sent to the Alondra1 planning service and its " +
+                    "AI-assisted suggestions. You're always in control. What you type here is sent to the Hey Genda planning service and its " +
                         "AI provider (Azure OpenAI) to make the plan; nothing else from your account is sent. Don't enter confidential information.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -34,9 +34,9 @@ class DiscoveryException(val code: String, detail: String) : Exception("$code: $
 data class VerifiedManifest(val version: Long, val expiresAt: Instant, val endpoints: List<DiscoveryEndpoint>, val bytes: ByteArray, val signature: ByteArray)
 
 /**
- * Verification of the signed discovery manifest (alondra1-infra discovery/README.md). The rules, their order and the
+ * Verification of the signed discovery manifest (heygenda-infra discovery/README.md). The rules, their order and the
  * error codes are normative and shared by every client; the cases in src/test/resources/discovery-v1 (from
- * alondra1-backend contract/fixtures) are run by DiscoveryTest. Nothing in the manifest is read before its signature
+ * heygenda-backend contract/fixtures) are run by DiscoveryTest. Nothing in the manifest is read before its signature
  * is verified.
  */
 object DiscoveryManifest {
@@ -49,8 +49,8 @@ object DiscoveryManifest {
     private val json = Json { ignoreUnknownKeys = true }
     private val idPattern = Regex("^[a-z0-9-]{1,32}$")
     private val regionPattern = Regex("^[a-z0-9]{2,16}$")
-    private val prodHost = Regex("""^(?:[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?-)?api\.alondra1\.com$""")
-    private val devHost = Regex("""^(?:[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?-)?api\.alondra1\.dev$""")
+    private val prodHost = Regex("""^(?:[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?-)?api\.heygenda\.com$""")
+    private val devHost = Regex("""^(?:[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?-)?api\.(?:heygenda|alondra1)\.dev$""")
     private val base64Chars = Regex("^[A-Za-z0-9+/]*={0,2}$")
 
     fun hostAllowed(environment: String, host: String): Boolean = when (environment) {

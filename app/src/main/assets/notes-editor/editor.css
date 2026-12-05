@@ -1,4 +1,4 @@
-/* Alondra1 Notes editor. Tokens match the Windows themes (Light.xaml / Dark.xaml); the host may override them. */
+/* Hey Genda Notes editor. Tokens match the Windows themes (Light.xaml / Dark.xaml); the host may override them. */
 :root {
   --a1-bg: #FFFFFF; --a1-subtle: #FAF9FD; --a1-text: #2A2940; --a1-muted: #5F5E7A; --a1-line: #E2DFEE;
   --a1-hover: #F0EEF8; --a1-selected: #E7E5F6; --a1-accent: #55569E; --a1-brand: #6C6DB0; --a1-danger: #C42B1C;
